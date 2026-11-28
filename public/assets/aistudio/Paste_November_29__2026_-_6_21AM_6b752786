@@ -1,0 +1,1512 @@
+```html
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WA Story HD Optimizer - Anti Pecah & Buram</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        wa: {
+                            green: '#25D366',
+                            darkGreen: '#128C7E',
+                            teal: '#075E54',
+                            bg: '#0B141A',
+                            card: '#111B21',
+                            panel: '#202C33',
+                            border: '#2A3942',
+                            text: '#E9EDEF',
+                            muted: '#8696A0'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar & Range Sliders */
+        body {
+            background-color: #0B141A;
+            color: #E9EDEF;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #2A3942;
+            height: 6px;
+            border-radius: 999px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #25D366;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(37, 211, 102, 0.4);
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* Checkerboard pattern for transparent/aspect preview */
+        .bg-checkerboard {
+            background-image: linear-gradient(45deg, #162229 25%, transparent 25%),
+                              linear-gradient(-45deg, #162229 25%, transparent 25%),
+                              linear-gradient(45deg, transparent 75%, #162229 75%),
+                              linear-gradient(-45deg, transparent 75%, #162229 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+
+        /* Before/After Slider Handle */
+        .compare-slider-line {
+            box-shadow: 0 0 12px rgba(0, 0, 0, 0.8);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-wa-green selection:text-wa-bg">
+
+    <!-- Toast Notification Container (Pengganti alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Header / Navbar -->
+    <header class="sticky top-0 z-40 bg-wa-card/90 backdrop-blur-md border-b border-wa-border">
+        <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-wa-green to-wa-darkGreen flex items-center justify-center shadow-lg shadow-wa-green/20 shrink-0">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-wa-bg stroke-[2.5]"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">WA Story HD</h1>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-wa-green/15 text-wa-green border border-wa-green/30">Optimizer</span>
+                    </div>
+                    <p class="text-xs text-wa-muted hidden sm:block">Anti-pecah & anti-buram untuk Status WhatsApp</p>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex items-center bg-wa-panel p-1 rounded-xl border border-wa-border">
+                <button onclick="switchTab('optimizer')" id="nav-optimizer" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-wa-green text-wa-bg shadow-sm flex items-center gap-1.5">
+                    <i data-lucide="sliders" class="w-4 h-4"></i>
+                    <span>Optimizer</span>
+                </button>
+                <button onclick="switchTab('tips')" id="nav-tips" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-wa-muted hover:text-white flex items-center gap-1.5">
+                    <i data-lucide="lightbulb" class="w-4 h-4"></i>
+                    <span>Trik WA HD</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+        <!-- TAB 1: OPTIMIZER WORKSPACE -->
+        <div id="tab-optimizer" class="space-y-6">
+
+            <!-- Upload Dropzone (Tampil jika belum ada media atau tombol ganti media diklik) -->
+            <div id="upload-section" class="transition-all duration-300">
+                <div id="dropzone" class="relative group cursor-pointer rounded-2xl border-2 border-dashed border-wa-border hover:border-wa-green bg-wa-card/60 hover:bg-wa-card transition-all p-8 sm:p-14 text-center flex flex-col items-center justify-center">
+                    <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" class="hidden">
+                    
+                    <div class="w-16 h-16 rounded-2xl bg-wa-panel group-hover:bg-wa-green/15 border border-wa-border group-hover:border-wa-green/40 flex items-center justify-center mb-4 transition-all group-hover:scale-105">
+                        <i data-lucide="upload-cloud" class="w-8 h-8 text-wa-green"></i>
+                    </div>
+                    
+                    <h2 class="text-lg sm:text-xl font-bold text-white mb-2">Pilih atau Tarik Foto / Video ke Sini</h2>
+                    <p class="text-sm text-wa-muted max-w-md mb-6 leading-relaxed">
+                        Mendukung <span class="text-wa-text font-medium">JPG, PNG, WEBP</span> untuk Foto HD serta <span class="text-wa-text font-medium">MP4, MOV, WEBM</span> untuk Video Story & Auto-Splitter.
+                    </p>
+                    
+                    <button type="button" onclick="document.getElementById('file-input').click()" class="px-6 py-3 rounded-xl bg-wa-green hover:bg-[#20bd5a] text-wa-bg font-bold text-sm shadow-lg shadow-wa-green/20 transition-all active:scale-95 flex items-center gap-2">
+                        <i data-lucide="folder-open" class="w-4 h-4"></i>
+                        <span>Pilih File dari Perangkat</span>
+                    </button>
+
+                    <!-- Info Badges -->
+                    <div class="mt-8 pt-6 border-t border-wa-border/60 w-full max-w-lg grid grid-cols-3 gap-2 text-xs text-wa-muted">
+                        <div class="flex flex-col items-center gap-1">
+                            <span class="text-wa-green font-semibold">100% Privat</span>
+                            <span>Proses di Browser</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-1 border-x border-wa-border/60">
+                            <span class="text-wa-green font-semibold">1080p Smart</span>
+                            <span>Anti-Kompresi WA</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-1">
+                            <span class="text-wa-green font-semibold">Auto-Split</span>
+                            <span>Potong Video 30s/60s</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PHOTO EDITOR WORKSPACE -->
+            <div id="photo-workspace" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- Left Column: Preview & Comparison (7 cols) -->
+                <div class="lg:col-span-7 bg-wa-card rounded-2xl border border-wa-border overflow-hidden flex flex-col">
+                    <!-- Top Toolbar -->
+                    <div class="px-4 py-3 bg-wa-panel/70 border-b border-wa-border flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-wa-green/15 text-wa-green text-xs font-semibold">
+                                <i data-lucide="image" class="w-3.5 h-3.5"></i> Mode Foto HD
+                            </span>
+                            <span id="photo-filename" class="text-xs text-wa-muted truncate max-w-[140px] sm:max-w-[200px]">foto.jpg</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="btn-hold-compare" class="px-3 py-1.5 rounded-lg bg-wa-panel hover:bg-wa-border text-xs font-medium text-white border border-wa-border flex items-center gap-1.5 select-none active:bg-wa-green active:text-wa-bg transition-colors" title="Tahan tombol untuk melihat foto asli">
+                                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                <span>Tahan: Lihat Asli</span>
+                            </button>
+                            <button onclick="resetWorkspace()" class="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-medium border border-red-500/20 transition-colors">
+                                Ganti File
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Comparison Canvas Area -->
+                    <div id="photo-preview-container" class="relative w-full min-h-[340px] sm:min-h-[460px] max-h-[65vh] bg-checkerboard flex items-center justify-center overflow-hidden select-none p-4">
+                        <div id="compare-wrapper" class="relative inline-block max-w-full max-h-full shadow-2xl rounded-lg overflow-hidden">
+                            <!-- Optimized Result Image -->
+                            <img id="img-after" alt="Hasil Optimasi HD" class="block max-w-full max-h-[58vh] w-auto h-auto object-contain pointer-events-none">
+                            
+                            <!-- Original Image Overlay (Clipped by slider) -->
+                            <div id="before-overlay" class="absolute inset-0 overflow-hidden pointer-events-none" style="clip-path: inset(0 50% 0 0);">
+                                <img id="img-before" alt="Foto Asli" class="block w-full h-full object-contain">
+                            </div>
+
+                            <!-- Badges -->
+                            <span id="badge-before" class="absolute top-3 left-3 px-2 py-0.5 rounded bg-black/70 backdrop-blur-sm text-[10px] font-bold uppercase tracking-wider text-white border border-white/10 pointer-events-none">Asli</span>
+                            <span id="badge-after" class="absolute top-3 right-3 px-2 py-0.5 rounded bg-wa-green/90 backdrop-blur-sm text-[10px] font-bold uppercase tracking-wider text-wa-bg pointer-events-none">HD Optimized</span>
+
+                            <!-- Draggable Divider Line -->
+                            <div id="compare-divider" class="compare-slider-line absolute top-0 bottom-0 w-0.5 bg-wa-green cursor-ew-resize" style="left: 50%;">
+                                <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-wa-green text-wa-bg shadow-lg flex items-center justify-center border-2 border-wa-bg">
+                                    <i data-lucide="chevrons-left-right" class="w-4 h-4 stroke-[2.5]"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Processing Spinner Overlay -->
+                        <div id="photo-loading" class="hidden absolute inset-0 bg-wa-bg/70 backdrop-blur-xs flex flex-col items-center justify-center gap-2 z-20">
+                            <div class="w-8 h-8 border-3 border-wa-green border-t-transparent rounded-full animate-spin"></div>
+                            <span class="text-xs font-medium text-white">Memproses ketajaman HD...</span>
+                        </div>
+                    </div>
+
+                    <!-- Stats Comparison Bar (Before vs After) -->
+                    <div class="grid grid-cols-2 divide-x divide-wa-border bg-wa-panel/50 border-t border-wa-border p-3.5 text-xs">
+                        <div class="pr-3">
+                            <div class="text-wa-muted mb-1 flex items-center justify-between">
+                                <span>Sebelum (Asli)</span>
+                                <span id="stat-orig-format" class="uppercase font-mono text-[10px] px-1.5 py-0.2 bg-wa-border rounded">JPG</span>
+                            </div>
+                            <div class="flex items-baseline justify-between gap-2">
+                                <span id="stat-orig-res" class="font-semibold text-white">0 × 0 px</span>
+                                <span id="stat-orig-size" class="text-wa-muted font-mono">0 KB</span>
+                            </div>
+                        </div>
+                        <div class="pl-3">
+                            <div class="text-wa-green mb-1 flex items-center justify-between font-medium">
+                                <span>Sesudah (Siap WA)</span>
+                                <span id="stat-status-badge" class="text-[10px] px-1.5 py-0.2 bg-wa-green/15 text-wa-green rounded">Aman Kompresi</span>
+                            </div>
+                            <div class="flex items-baseline justify-between gap-2">
+                                <span id="stat-new-res" class="font-bold text-white">0 × 0 px</span>
+                                <span id="stat-new-size" class="text-wa-green font-bold font-mono">0 KB</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Controls (5 cols) -->
+                <div class="lg:col-span-5 bg-wa-card rounded-2xl border border-wa-border p-5 space-y-5">
+                    
+                    <!-- Preset Quick Action -->
+                    <div class="p-3.5 rounded-xl bg-gradient-to-r from-wa-green/15 to-wa-darkGreen/10 border border-wa-green/30 flex items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+                                <i data-lucide="wand-2" class="w-4 h-4 text-wa-green"></i> Preset "WA Anti-Blur"
+                            </h3>
+                            <p class="text-[11px] text-wa-muted mt-0.5">Setelan otomatis Sharpen +20%, Contrast +5% & 1080p.</p>
+                        </div>
+                        <button onclick="applyWaAntiBlurPreset()" class="px-3.5 py-2 rounded-lg bg-wa-green hover:bg-[#20bd5a] text-wa-bg font-bold text-xs shrink-0 transition-transform active:scale-95 shadow-md shadow-wa-green/20">
+                            Terapkan
+                        </button>
+                    </div>
+
+                    <!-- 1. Dimensi & Resolusi Maksimal -->
+                    <div class="space-y-2.5">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-wa-muted block">1. Target Resolusi Cerdas</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" onclick="setPhotoResolution(1080)" data-res="1080" class="res-btn py-2 px-2 rounded-xl border text-xs font-semibold transition-all bg-wa-green/15 border-wa-green text-wa-green">
+                                1080p <span class="block text-[10px] font-normal opacity-80">Standar WA</span>
+                            </button>
+                            <button type="button" onclick="setPhotoResolution(1440)" data-res="1440" class="res-btn py-2 px-2 rounded-xl border border-wa-border bg-wa-panel/50 text-wa-muted hover:text-white text-xs font-semibold transition-all">
+                                1440p <span class="block text-[10px] font-normal opacity-80">2K Ultra HD</span>
+                            </button>
+                            <button type="button" onclick="setPhotoResolution(0)" data-res="0" class="res-btn py-2 px-2 rounded-xl border border-wa-border bg-wa-panel/50 text-wa-muted hover:text-white text-xs font-semibold transition-all">
+                                Asli <span class="block text-[10px] font-normal opacity-80">Tanpa Resize</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 2. Rasio Aspek Story -->
+                    <div class="space-y-2.5">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-wa-muted block">2. Rasio Aspek Status</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" onclick="setPhotoAspect('original')" data-aspect="original" class="aspect-btn py-2 px-2 rounded-xl border text-xs font-semibold transition-all bg-wa-green/15 border-wa-green text-wa-green">
+                                Rasio Asli
+                            </button>
+                            <button type="button" onclick="setPhotoAspect('9:16-blur')" data-aspect="9:16-blur" class="aspect-btn py-2 px-2 rounded-xl border border-wa-border bg-wa-panel/50 text-wa-muted hover:text-white text-xs font-semibold transition-all">
+                                9:16 Blur BG
+                            </button>
+                            <button type="button" onclick="setPhotoAspect('9:16-crop')" data-aspect="9:16-crop" class="aspect-btn py-2 px-2 rounded-xl border border-wa-border bg-wa-panel/50 text-wa-muted hover:text-white text-xs font-semibold transition-all">
+                                9:16 Full Crop
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Filter Anti-Kompresi -->
+                    <div class="space-y-3.5 pt-1 border-t border-wa-border/70">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-semibold uppercase tracking-wider text-wa-muted">3. Penajaman & Warna</label>
+                            <button onclick="resetPhotoSliders()" class="text-[11px] text-wa-green hover:underline">Reset Filter</button>
+                        </div>
+
+                        <!-- Sharpen -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-wa-text font-medium">Sharpening (Ketajaman)</span>
+                                <span id="val-sharpen" class="font-mono text-wa-green font-semibold">+20%</span>
+                            </div>
+                            <input type="range" id="slider-sharpen" min="0" max="100" value="20" class="w-full">
+                        </div>
+
+                        <!-- Contrast -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-wa-text font-medium">Contrast (Kontras)</span>
+                                <span id="val-contrast" class="font-mono text-wa-green font-semibold">+5%</span>
+                            </div>
+                            <input type="range" id="slider-contrast" min="-20" max="40" value="5" class="w-full">
+                        </div>
+
+                        <!-- Saturation -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-wa-text font-medium">Saturation (Saturasi)</span>
+                                <span id="val-saturation" class="font-mono text-wa-green font-semibold">+5%</span>
+                            </div>
+                            <input type="range" id="slider-saturation" min="-30" max="40" value="5" class="w-full">
+                        </div>
+                    </div>
+
+                    <!-- 4. Kualitas & Target Ukuran File -->
+                    <div class="space-y-2.5 pt-1 border-t border-wa-border/70">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-wa-muted font-semibold uppercase tracking-wider">4. Kualitas JPEG & Batas Aman WA</span>
+                            <span id="val-quality" class="font-mono text-wa-green font-semibold">92% (Auto &lt; 1.8MB)</span>
+                        </div>
+                        <input type="range" id="slider-quality" min="60" max="100" value="92" class="w-full">
+                        <div class="flex items-center justify-between text-[11px] text-wa-muted">
+                            <label class="flex items-center gap-2 cursor-pointer select-none">
+                                <input type="checkbox" id="chk-smart-cap" checked class="accent-wa-green rounded w-3.5 h-3.5">
+                                <span>Kunci ukuran file &lt; 1.8 MB (Cegah kompresi paksa WA)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Download CTA -->
+                    <button id="btn-download-photo" onclick="downloadOptimizedPhoto()" class="w-full py-3.5 px-5 rounded-xl bg-wa-green hover:bg-[#20bd5a] text-wa-bg font-bold text-sm shadow-lg shadow-wa-green/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                        <i data-lucide="download" class="w-5 h-5 stroke-[2.5]"></i>
+                        <span>Download Foto HD Siap Upload</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- VIDEO EDITOR & SPLITTER WORKSPACE -->
+            <div id="video-workspace" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- Left Column: Video Preview & Analysis (7 cols) -->
+                <div class="lg:col-span-7 bg-wa-card rounded-2xl border border-wa-border overflow-hidden flex flex-col">
+                    <!-- Top Bar -->
+                    <div class="px-4 py-3 bg-wa-panel/70 border-b border-wa-border flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-wa-green/15 text-wa-green text-xs font-semibold">
+                                <i data-lucide="video" class="w-3.5 h-3.5"></i> Mode Video Story
+                            </span>
+                            <span id="video-filename" class="text-xs text-wa-muted truncate max-w-[150px] sm:max-w-[220px]">video.mp4</span>
+                        </div>
+                        <button onclick="resetWorkspace()" class="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-medium border border-red-500/20 transition-colors">
+                            Ganti File
+                        </button>
+                    </div>
+
+                    <!-- Video Player Preview -->
+                    <div class="relative bg-black flex items-center justify-center max-h-[55vh] overflow-hidden">
+                        <video id="video-player" controls playsinline class="max-h-[55vh] w-auto max-w-full"></video>
+                    </div>
+
+                    <!-- Video Metadata Analysis -->
+                    <div class="p-4 bg-wa-panel/40 border-t border-wa-border grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                        <div class="bg-wa-bg/60 p-2.5 rounded-xl border border-wa-border/60">
+                            <span class="text-wa-muted block text-[11px]">Resolusi Asli</span>
+                            <span id="vid-stat-res" class="font-bold text-white text-sm mt-0.5 block">-</span>
+                        </div>
+                        <div class="bg-wa-bg/60 p-2.5 rounded-xl border border-wa-border/60">
+                            <span class="text-wa-muted block text-[11px]">Durasi Total</span>
+                            <span id="vid-stat-dur" class="font-bold text-white text-sm mt-0.5 block">-</span>
+                        </div>
+                        <div class="bg-wa-bg/60 p-2.5 rounded-xl border border-wa-border/60">
+                            <span class="text-wa-muted block text-[11px]">Ukuran File</span>
+                            <span id="vid-stat-size" class="font-bold text-white text-sm mt-0.5 block">-</span>
+                        </div>
+                        <div class="bg-wa-bg/60 p-2.5 rounded-xl border border-wa-border/60">
+                            <span class="text-wa-muted block text-[11px]">Est. Bitrate</span>
+                            <span id="vid-stat-bitrate" class="font-bold text-wa-green text-sm mt-0.5 block">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Diagnostic Banner -->
+                    <div id="vid-diagnostic" class="px-4 py-3 bg-amber-500/10 border-t border-amber-500/20 text-xs text-amber-200 flex items-start gap-2.5">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+                        <p id="vid-diagnostic-text">Menganalisis video...</p>
+                    </div>
+                </div>
+
+                <!-- Right Column: Video Optimization & Auto-Splitter Controls (5 cols) -->
+                <div class="lg:col-span-5 bg-wa-card rounded-2xl border border-wa-border p-5 space-y-5">
+                    
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i data-lucide="scissors" class="w-4 h-4 text-wa-green"></i>
+                            <span>Pengaturan Video & Auto-Split</span>
+                        </h3>
+                        <p class="text-xs text-wa-muted mt-1">Optimalkan bitrate & potong otomatis agar tidak pecah saat diupload ke Story WA.</p>
+                    </div>
+
+                    <!-- 1. Durasi Potong per Part -->
+                    <div class="space-y-2">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-wa-muted block">1. Mode Pemotongan (Auto-Split)</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" onclick="setVideoSplitDuration(30)" data-split="30" class="split-btn py-2 px-2 rounded-xl border text-xs font-semibold transition-all bg-wa-green/15 border-wa-green text-wa-green">
+                                Per 30 Detik <span class="block text-[10px] font-normal opacity-80">Klasik WA</span>
+                            </button>
+                            <button type="button" onclick="setVideoSplitDuration(60)" data-split="60" class="split-btn py-2 px-2 rounded-xl border border-wa-border bg-wa-panel/50 text-wa-muted hover:text-white text-xs font-semibold transition-all">
+                                Per 60 Detik <span class="block text-[10px] font-normal opacity-80">WA Terbaru</span>
+                            </button>
+                            <button type="button" onclick="setVideoSplitDuration(0)" data-split="0" class="split-btn py-2 px-2 rounded-xl border border-wa-border bg-wa-panel/50 text-wa-muted hover:text-white text-xs font-semibold transition-all">
+                                Utuh <span class="block text-[10px] font-normal opacity-80">Tanpa Potong</span>
+                            </button>
+                        </div>
+                        <p id="split-estimate-info" class="text-[11px] text-wa-green font-medium pt-0.5">Estimasi hasil: 1 bagian video</p>
+                    </div>
+
+                    <!-- 2. Target Resolusi & Bitrate -->
+                    <div class="space-y-2">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-wa-muted block">2. Target Resolusi & Bitrate Aman</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="setVideoQualityPreset('720p')" data-vqual="720p" class="vqual-btn py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all bg-wa-green/15 border-wa-green text-wa-green text-left">
+                                720p HD (2.8 Mbps)
+                                <span class="block text-[10px] font-normal opacity-80 mt-0.5">Paling stabil & cepat diproses</span>
+                            </button>
+                            <button type="button" onclick="setVideoQualityPreset('1080p')" data-vqual="1080p" class="vqual-btn py-2.5 px-3 rounded-xl border border-wa-border bg-wa-panel/50 text-wa-muted hover:text-white text-xs font-semibold transition-all text-left">
+                                1080p FHD (3.5 Mbps)
+                                <span class="block text-[10px] font-normal opacity-80 mt-0.5">Ketajaman maksimal</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Visual Enhancement ringan pada Video -->
+                    <div class="space-y-3 pt-1 border-t border-wa-border/70">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-wa-muted block">3. Penyesuaian Visual Video</label>
+                        
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-wa-text">Brightness (Kecerahan)</span>
+                                <span id="val-vid-bright" class="font-mono text-wa-green font-semibold">+3%</span>
+                            </div>
+                            <input type="range" id="slider-vid-bright" min="-15" max="25" value="3" class="w-full" oninput="updateVideoLiveFilter()">
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-wa-text">Contrast & Ketajaman Visual</span>
+                                <span id="val-vid-contrast" class="font-mono text-wa-green font-semibold">+8%</span>
+                            </div>
+                            <input type="range" id="slider-vid-contrast" min="-10" max="30" value="8" class="w-full" oninput="updateVideoLiveFilter()">
+                        </div>
+                    </div>
+
+                    <!-- Action Button -->
+                    <div class="space-y-2 pt-1">
+                        <button id="btn-process-video" onclick="startVideoProcessing()" class="w-full py-3.5 px-5 rounded-xl bg-wa-green hover:bg-[#20bd5a] text-wa-bg font-bold text-sm shadow-lg shadow-wa-green/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                            <i data-lucide="zap" class="w-4 h-4 stroke-[2.5]"></i>
+                            <span>Proses & Potong Video HD</span>
+                        </button>
+                        <button id="btn-cancel-video" onclick="cancelVideoProcessing()" class="hidden w-full py-2.5 px-4 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 font-semibold text-xs transition-all">
+                            Batalkan Proses
+                        </button>
+                    </div>
+
+                    <!-- Progress Bar Container -->
+                    <div id="video-progress-box" class="hidden p-3.5 rounded-xl bg-wa-panel border border-wa-border space-y-2">
+                        <div class="flex justify-between text-xs font-medium">
+                            <span id="video-progress-label" class="text-white">Memproses Part 1...</span>
+                            <span id="video-progress-pct" class="text-wa-green font-mono">0%</span>
+                        </div>
+                        <div class="w-full h-2 bg-wa-bg rounded-full overflow-hidden">
+                            <div id="video-progress-bar" class="h-full bg-wa-green transition-all duration-150" style="width: 0%"></div>
+                        </div>
+                        <p class="text-[11px] text-wa-muted">Biarkan tab ini tetap terbuka selama perekaman real-time berjalan.</p>
+                    </div>
+
+                    <!-- Output Parts List -->
+                    <div id="video-parts-container" class="hidden space-y-2.5 pt-2 border-t border-wa-border">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-wa-green flex items-center gap-1.5">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i> Hasil Video HD Siap Download
+                        </h4>
+                        <div id="video-parts-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: PANDUAN & TRIK UPLOAD WA HD -->
+        <div id="tab-tips" class="hidden space-y-6 max-w-4xl mx-auto">
+            <div class="bg-gradient-to-br from-wa-card to-wa-panel rounded-2xl border border-wa-border p-6 sm:p-8">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-wa-green/15 text-wa-green text-xs font-bold mb-3">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i> Rahasia Anti-Buram
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">Kenapa Status WhatsApp Sering Pecah & Buram?</h2>
+                <p class="text-sm text-wa-muted leading-relaxed">
+                    Server WhatsApp otomatis mengompresi gambar di atas <span class="text-white font-medium">1.5 MB - 2 MB</span> atau resolusi raksasa (seperti foto kamera 48MP/108MP) secara agresif. Dengan mengoptimalkan resolusi ke <span class="text-wa-green font-medium">1080p</span> dan menambahkan sedikit <span class="text-wa-green font-medium">Sharpening</span> sebelum upload, algoritma kompresi WA tidak akan merusak detail foto maupun video Anda.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Tip 1 -->
+                <div class="bg-wa-card rounded-2xl border border-wa-border p-5 space-y-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-wa-green/15 text-wa-green flex items-center justify-center font-bold text-sm">1</div>
+                    <h3 class="font-bold text-white text-base">Trik Kirim ke Chat Diri Sendiri (Opsi HD)</h3>
+                    <p class="text-xs text-wa-muted leading-relaxed">
+                        Setelah download hasil dari aplikasi ini, buka WhatsApp &rarr; kirim foto/video tersebut ke <span class="text-white font-medium">nomor Anda sendiri (Message Yourself)</span> dengan menekan ikon <span class="px-1.5 py-0.5 bg-wa-panel border border-wa-border rounded text-white font-mono">HD</span> di bagian atas. Setelah terkirim, tekan tombol <span class="text-wa-green font-medium">Forward (Teruskan) &rarr; Status Saya</span>.
+                    </p>
+                </div>
+
+                <!-- Tip 2 -->
+                <div class="bg-wa-card rounded-2xl border border-wa-border p-5 space-y-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-wa-green/15 text-wa-green flex items-center justify-center font-bold text-sm">2</div>
+                    <h3 class="font-bold text-white text-base">Ubah Kualitas Upload Media di Pengaturan WA</h3>
+                    <p class="text-xs text-wa-muted leading-relaxed">
+                        Buka <span class="text-white font-medium">Setelan WhatsApp &rarr; Penyimpanan dan Data &rarr; Kualitas unggahan media</span>, lalu pilih <span class="text-wa-green font-medium">Kualitas HD</span>. Pastikan juga opsi <em>"Kurangi penggunaan data"</em> dalam keadaan mati saat mengunggah status.
+                    </p>
+                </div>
+
+                <!-- Tip 3 -->
+                <div class="bg-wa-card rounded-2xl border border-wa-border p-5 space-y-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-wa-green/15 text-wa-green flex items-center justify-center font-bold text-sm">3</div>
+                    <h3 class="font-bold text-white text-base">Gunakan Rasio 9:16 & Hindari Zoom di WA</h3>
+                    <p class="text-xs text-wa-muted leading-relaxed">
+                        Jangan melakukan <em>pinch-to-zoom</em> atau memotong foto langsung di dalam editor Status WA karena memicu re-encoding berulang. Gunakan fitur <span class="text-wa-green font-medium">9:16 Blur BG / Full Crop</span> di aplikasi ini agar pas layar HP.
+                    </p>
+                </div>
+
+                <!-- Tip 4 -->
+                <div class="bg-wa-card rounded-2xl border border-wa-border p-5 space-y-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-wa-green/15 text-wa-green flex items-center justify-center font-bold text-sm">4</div>
+                    <h3 class="font-bold text-white text-base">Jangan Edit Ulang dengan Stiker/Teks Berlebih</h3>
+                    <p class="text-xs text-wa-muted leading-relaxed">
+                        Menambahkan stiker animasi atau GIF di atas foto HD di WhatsApp sering kali mengubah foto statis menjadi video berbitrate rendah. Usahakan upload media bersih tanpa stiker animasi untuk ketajaman maksimal.
+                    </p>
+                </div>
+            </div>
+
+            <div class="text-center pt-2">
+                <button onclick="switchTab('optimizer')" class="px-6 py-3 rounded-xl bg-wa-green hover:bg-[#20bd5a] text-wa-bg font-bold text-sm shadow-lg shadow-wa-green/20 transition-all inline-flex items-center gap-2">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span>Kembali ke Optimizer</span>
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-wa-border/60 py-4 px-4 text-center text-xs text-wa-muted mt-auto">
+        <p>WA Story HD Optimizer &bull; Pemrosesan 100% lokal di browser perangkat Anda (Aman & Tanpa Upload ke Server).</p>
+    </footer>
+
+    <!-- Offscreen Canvases for Image & Video Processing -->
+    <canvas id="work-canvas" class="hidden"></canvas>
+    <canvas id="video-work-canvas" class="hidden"></canvas>
+
+    <script>
+        // Inisialisasi ikon Lucide
+        lucide.createIcons();
+
+        // ==========================================
+        // STATE APLIKASI
+        // ==========================================
+        const state = {
+            mediaType: null, // 'image' | 'video'
+            originalFile: null,
+            
+            // Photo State
+            origImage: null,
+            origImageUrl: null,
+            optimizedBlob: null,
+            optimizedUrl: null,
+            photoConfig: {
+                maxDim: 1080,         // 1080, 1440, or 0 (original)
+                aspect: 'original',   // 'original', '9:16-blur', '9:16-crop'
+                sharpen: 20,          // 0 - 100
+                contrast: 5,          // -20 - 40
+                saturation: 5,        // -30 - 40
+                quality: 92,          // 60 - 100
+                smartCap: true        // target < 1.8 MB
+            },
+            comparePosition: 50,
+            isDraggingSlider: false,
+
+            // Video State
+            videoUrl: null,
+            videoMeta: {
+                width: 0,
+                height: 0,
+                duration: 0,
+                size: 0
+            },
+            videoConfig: {
+                splitDuration: 30,    // 30, 60, or 0 (full)
+                qualityPreset: '720p',// '720p' | '1080p'
+                brightness: 3,
+                contrast: 8
+            },
+            isProcessingVideo: false,
+            abortVideoFlag: false,
+            activeRecorder: null
+        };
+
+        // ==========================================
+        // UTILITAS UI & NOTIFIKASI TOAST
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = type === 'error' 
+                ? 'bg-red-950/95 border-red-500/50 text-red-200' 
+                : type === 'info'
+                ? 'bg-wa-panel/95 border-wa-border text-white'
+                : 'bg-[#0f2e1d]/95 border-wa-green/50 text-wa-green';
+
+            const iconName = type === 'error' ? 'alert-circle' : type === 'info' ? 'info' : 'check-circle-2';
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border backdrop-blur-md shadow-xl text-xs font-medium transition-all duration-300 translate-y-4 opacity-0 ${colors}`;
+            toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+            
+            container.appendChild(toast);
+            lucide.createIcons({ root: toast });
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function formatDuration(sec) {
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return m > 0 ? `${m}m ${s}d` : `${s} detik`;
+        }
+
+        function switchTab(tabName) {
+            const optTab = document.getElementById('tab-optimizer');
+            const tipsTab = document.getElementById('tab-tips');
+            const navOpt = document.getElementById('nav-optimizer');
+            const navTips = document.getElementById('nav-tips');
+
+            if (tabName === 'optimizer') {
+                optTab.classList.remove('hidden');
+                tipsTab.classList.add('hidden');
+                navOpt.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-wa-green text-wa-bg shadow-sm flex items-center gap-1.5';
+                navTips.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-wa-muted hover:text-white flex items-center gap-1.5';
+            } else {
+                optTab.classList.add('hidden');
+                tipsTab.classList.remove('hidden');
+                navTips.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-wa-green text-wa-bg shadow-sm flex items-center gap-1.5';
+                navOpt.className = 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-wa-muted hover:text-white flex items-center gap-1.5';
+            }
+        }
+
+        function resetWorkspace() {
+            if (state.isProcessingVideo) {
+                cancelVideoProcessing();
+            }
+            if (state.origImageUrl) URL.revokeObjectURL(state.origImageUrl);
+            if (state.optimizedUrl) URL.revokeObjectURL(state.optimizedUrl);
+            if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
+
+            state.mediaType = null;
+            state.originalFile = null;
+            document.getElementById('file-input').value = '';
+
+            document.getElementById('upload-section').classList.remove('hidden');
+            document.getElementById('photo-workspace').classList.add('hidden');
+            document.getElementById('video-workspace').classList.add('hidden');
+        }
+
+        // ==========================================
+        // DRAG & DROP / FILE UPLOAD HANDLER
+        // ==========================================
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('file-input');
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
+            dropzone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+        });
+
+        ['dragenter', 'dragover'].forEach(evt => {
+            dropzone.addEventListener(evt, () => {
+                dropzone.classList.add('border-wa-green', 'bg-wa-card');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(evt => {
+            dropzone.addEventListener(evt, () => {
+                dropzone.classList.remove('border-wa-green', 'bg-wa-card');
+            });
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            if (files && files.length > 0) handleFileSelect(files[0]);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        function handleFileSelect(file) {
+            state.originalFile = file;
+
+            if (file.type.startsWith('image/')) {
+                state.mediaType = 'image';
+                initPhotoEditor(file);
+            } else if (file.type.startsWith('video/')) {
+                state.mediaType = 'video';
+                initVideoEditor(file);
+            } else {
+                showToast('Format file tidak didukung. Gunakan Foto (JPG/PNG/WEBP) atau Video (MP4/MOV/WEBM).', 'error');
+            }
+        }
+
+        // ==========================================
+        // BAGIAN 1: PHOTO HD OPTIMIZER
+        // ==========================================
+        function initPhotoEditor(file) {
+            document.getElementById('upload-section').classList.add('hidden');
+            document.getElementById('video-workspace').classList.add('hidden');
+            document.getElementById('photo-workspace').classList.remove('hidden');
+
+            document.getElementById('photo-filename').textContent = file.name;
+            const ext = file.name.split('.').pop() || 'IMG';
+            document.getElementById('stat-orig-format').textContent = ext.toUpperCase();
+            document.getElementById('stat-orig-size').textContent = formatBytes(file.size);
+
+            const url = URL.createObjectURL(file);
+            state.origImageUrl = url;
+
+            const img = new Image();
+            img.onload = () => {
+                state.origImage = img;
+                document.getElementById('stat-orig-res').textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
+                document.getElementById('img-before').src = url;
+                
+                // Reset preset ke WA Anti-Blur secara default saat foto baru masuk
+                applyWaAntiBlurPreset(false);
+            };
+            img.onerror = () => {
+                showToast('Gagal memuat gambar. Coba file lain.', 'error');
+                resetWorkspace();
+            };
+            img.src = url;
+        }
+
+        function applyWaAntiBlurPreset(notify = true) {
+            state.photoConfig.maxDim = 1080;
+            state.photoConfig.sharpen = 20;
+            state.photoConfig.contrast = 5;
+            state.photoConfig.saturation = 5;
+            state.photoConfig.quality = 92;
+            state.photoConfig.smartCap = true;
+
+            // Update UI Controls
+            document.getElementById('slider-sharpen').value = 20;
+            document.getElementById('slider-contrast').value = 5;
+            document.getElementById('slider-saturation').value = 5;
+            document.getElementById('slider-quality').value = 92;
+            document.getElementById('chk-smart-cap').checked = true;
+
+            updateSliderLabels();
+            updateResButtonsUI();
+            updateAspectButtonsUI();
+            processPhotoPipeline();
+
+            if (notify) showToast('Preset "WA Anti-Blur" diterapkan!');
+        }
+
+        function resetPhotoSliders() {
+            state.photoConfig.sharpen = 0;
+            state.photoConfig.contrast = 0;
+            state.photoConfig.saturation = 0;
+            document.getElementById('slider-sharpen').value = 0;
+            document.getElementById('slider-contrast').value = 0;
+            document.getElementById('slider-saturation').value = 0;
+            updateSliderLabels();
+            processPhotoPipeline();
+        }
+
+        function setPhotoResolution(dim) {
+            state.photoConfig.maxDim = dim;
+            updateResButtonsUI();
+            processPhotoPipeline();
+        }
+
+        function setPhotoAspect(aspect) {
+            state.photoConfig.aspect = aspect;
+            updateAspectButtonsUI();
+            processPhotoPipeline();
+        }
+
+        function updateResButtonsUI() {
+            document.querySelectorAll('.res-btn').forEach(btn => {
+                const val = parseInt(btn.dataset.res);
+                if (val === state.photoConfig.maxDim) {
+                    btn.className = 'res-btn py-2 px-2 rounded-xl border text-xs font-semibold transition-all bg-wa-green/15 border-wa-green text-wa-green';
+                } else {
+                    btn.className = 'res-btn py-2 px-2 rounded-xl border border-wa-border bg-wa-panel/50 text-wa-muted hover:text-white text-xs font-semibold transition-all';
+                }
+            });
+        }
+
+        function updateAspectButtonsUI() {
+            document.querySelectorAll('.aspect-btn').forEach(btn => {
+                if (btn.dataset.aspect === state.photoConfig.aspect) {
+                    btn.className = 'aspect-btn py-2 px-2 rounded-xl border text-xs font-semibold transition-all bg-wa-green/15 border-wa-green text-wa-green';
+                } else {
+                    btn.className = 'aspect-btn py-2 px-2 rounded-xl border border-wa-border bg-wa-panel/50 text-wa-muted hover:text-white text-xs font-semibold transition-all';
+                }
+            });
+        }
+
+        function updateSliderLabels() {
+            const s = state.photoConfig.sharpen;
+            const c = state.photoConfig.contrast;
+            const sat = state.photoConfig.saturation;
+            const q = state.photoConfig.quality;
+
+            document.getElementById('val-sharpen').textContent = `${s > 0 ? '+' : ''}${s}%`;
+            document.getElementById('val-contrast').textContent = `${c > 0 ? '+' : ''}${c}%`;
+            document.getElementById('val-saturation').textContent = `${sat > 0 ? '+' : ''}${sat}%`;
+            document.getElementById('val-quality').textContent = state.photoConfig.smartCap 
+                ? `${q}% (Auto < 1.8MB)` 
+                : `${q}% (Manual)`;
+        }
+
+        // Event Listeners untuk Slider Foto (dengan debounce ringan agar responsif)
+        let photoDebounceTimer = null;
+        function schedulePhotoProcess() {
+            updateSliderLabels();
+            clearTimeout(photoDebounceTimer);
+            photoDebounceTimer = setTimeout(() => {
+                processPhotoPipeline();
+            }, 80);
+        }
+
+        document.getElementById('slider-sharpen').addEventListener('input', (e) => {
+            state.photoConfig.sharpen = parseInt(e.target.value);
+            schedulePhotoProcess();
+        });
+        document.getElementById('slider-contrast').addEventListener('input', (e) => {
+            state.photoConfig.contrast = parseInt(e.target.value);
+            schedulePhotoProcess();
+        });
+        document.getElementById('slider-saturation').addEventListener('input', (e) => {
+            state.photoConfig.saturation = parseInt(e.target.value);
+            schedulePhotoProcess();
+        });
+        document.getElementById('slider-quality').addEventListener('input', (e) => {
+            state.photoConfig.quality = parseInt(e.target.value);
+            schedulePhotoProcess();
+        });
+        document.getElementById('chk-smart-cap').addEventListener('change', (e) => {
+            state.photoConfig.smartCap = e.target.checked;
+            schedulePhotoProcess();
+        });
+
+        // Pipeline Pemrosesan Foto (Resize + Aspect Ratio + Filter + Convolution Sharpen + Smart File Cap)
+        async function processPhotoPipeline() {
+            if (!state.origImage) return;
+
+            const loader = document.getElementById('photo-loading');
+            loader.classList.remove('hidden');
+
+            // Beri jeda 1 frame agar UI spinner sempat dirender
+            await new Promise(r => requestAnimationFrame(r));
+
+            try {
+                const img = state.origImage;
+                const cfg = state.photoConfig;
+                const canvas = document.getElementById('work-canvas');
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+                let targetW = img.naturalWidth;
+                let targetH = img.naturalHeight;
+
+                // 1. Hitung Dimensi Target
+                if (cfg.aspect === 'original') {
+                    if (cfg.maxDim > 0) {
+                        const maxSide = Math.max(targetW, targetH);
+                        // Jika foto vertikal/landscape melebihi batas optimal, skala turun secara proporsional
+                        // Khusus untuk foto portrait standar, batasi lebar ke maxDim (misal 1080px)
+                        if (targetH >= targetW && targetW > cfg.maxDim) {
+                            const scale = cfg.maxDim / targetW;
+                            targetW = cfg.maxDim;
+                            targetH = Math.round(targetH * scale);
+                        } else if (targetW > targetH && targetW > cfg.maxDim) {
+                            const scale = cfg.maxDim / targetW;
+                            targetW = cfg.maxDim;
+                            targetH = Math.round(targetH * scale);
+                        }
+                    }
+                } else {
+                    // Rasio 9:16 Story Fullscreen
+                    const baseW = cfg.maxDim === 1440 ? 1440 : 1080;
+                    targetW = baseW;
+                    targetH = Math.round(baseW * (16 / 9)); // 1080x1920 atau 1440x2560
+                }
+
+                canvas.width = targetW;
+                canvas.height = targetH;
+
+                // Kualitas interpolasi tinggi
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+
+                // Terapkan filter warna dasar (Contrast & Saturation)
+                const contrastVal = 100 + cfg.contrast;
+                const saturateVal = 100 + cfg.saturation;
+                ctx.filter = `contrast(${contrastVal}%) saturate(${saturateVal}%)`;
+
+                if (cfg.aspect === 'original') {
+                    ctx.drawImage(img, 0, 0, targetW, targetH);
+                } else if (cfg.aspect === '9:16-blur') {
+                    // Gambar latar belakang blur memenuhi kanvas 9:16
+                    ctx.save();
+                    ctx.filter = `blur(36px) brightness(0.65) contrast(${contrastVal}%) saturate(${saturateVal}%)`;
+                    const bgScale = Math.max(targetW / img.naturalWidth, targetH / img.naturalHeight) * 1.1;
+                    const bgW = img.naturalWidth * bgScale;
+                    const bgH = img.naturalHeight * bgScale;
+                    ctx.drawImage(img, (targetW - bgW) / 2, (targetH - bgH) / 2, bgW, bgH);
+                    ctx.restore();
+
+                    // Gambar foto utama secara utuh (Fit) di tengah
+                    const fitScale = Math.min(targetW / img.naturalWidth, targetH / img.naturalHeight);
+                    const fgW = img.naturalWidth * fitScale;
+                    const fgH = img.naturalHeight * fitScale;
+                    ctx.drawImage(img, (targetW - fgW) / 2, (targetH - fgH) / 2, fgW, fgH);
+                } else if (cfg.aspect === '9:16-crop') {
+                    // Center Crop memenuhi 9:16
+                    const cropScale = Math.max(targetW / img.naturalWidth, targetH / img.naturalHeight);
+                    const drawW = img.naturalWidth * cropScale;
+                    const drawH = img.naturalHeight * cropScale;
+                    ctx.drawImage(img, (targetW - drawW) / 2, (targetH - drawH) / 2, drawW, drawH);
+                }
+
+                // Reset filter sebelum manipulasi piksel
+                ctx.filter = 'none';
+
+                // 2. Terapkan Convolution Sharpening (Unsharp Masking) jika sharpen > 0
+                if (cfg.sharpen > 0) {
+                    applySharpenFilter(ctx, targetW, targetH, cfg.sharpen / 100);
+                }
+
+                // 3. Encode ke JPEG dengan Smart File Size Cap (< 1.8 MB agar tidak dihancurkan server WA)
+                let q = cfg.quality / 100;
+                let blob = await canvasToBlob(canvas, 'image/jpeg', q);
+
+                const MAX_SAFE_BYTES = 1.8 * 1024 * 1024; // 1.8 MB
+                if (cfg.smartCap && blob.size > MAX_SAFE_BYTES) {
+                    let attempts = 0;
+                    while (blob.size > MAX_SAFE_BYTES && q > 0.65 && attempts < 6) {
+                        q -= 0.05;
+                        blob = await canvasToBlob(canvas, 'image/jpeg', q);
+                        attempts++;
+                    }
+                }
+
+                // Simpan & Tampilkan hasil
+                if (state.optimizedUrl) URL.revokeObjectURL(state.optimizedUrl);
+                state.optimizedBlob = blob;
+                state.optimizedUrl = URL.createObjectURL(blob);
+
+                const imgAfter = document.getElementById('img-after');
+                imgAfter.src = state.optimizedUrl;
+
+                // Update statistik
+                document.getElementById('stat-new-res').textContent = `${targetW} × ${targetH} px`;
+                document.getElementById('stat-new-size').textContent = formatBytes(blob.size);
+
+                const statusBadge = document.getElementById('stat-status-badge');
+                if (blob.size <= MAX_SAFE_BYTES) {
+                    statusBadge.textContent = 'Aman Kompresi WA';
+                    statusBadge.className = 'text-[10px] px-1.5 py-0.2 bg-wa-green/15 text-wa-green rounded';
+                } else {
+                    statusBadge.textContent = 'File Besar (>1.8MB)';
+                    statusBadge.className = 'text-[10px] px-1.5 py-0.2 bg-amber-500/20 text-amber-300 rounded';
+                }
+
+            } catch (err) {
+                console.error(err);
+                showToast('Terjadi kesalahan saat memproses foto.', 'error');
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        // Algoritma Convolution Sharpen Kernel (3x3)
+        function applySharpenFilter(ctx, width, height, amount) {
+            // Skala kekuatan sharpening agar natural (0.0 - 0.85)
+            const strength = amount * 0.85;
+            if (strength <= 0.01) return;
+
+            const imgData = ctx.getImageData(0, 0, width, height);
+            const src = imgData.data;
+            const output = ctx.createImageData(width, height);
+            const dst = output.data;
+
+            // Kernel Sharpen: pusat = 1 + 4*s, tetangga ortogonal = -s
+            const center = 1 + 4 * strength;
+            const neighbor = -strength;
+
+            for (let y = 0; y < height; y++) {
+                const yUp = Math.max(0, y - 1) * width;
+                const yMid = y * width;
+                const yDown = Math.min(height - 1, y + 1) * width;
+
+                for (let x = 0; x < width; x++) {
+                    const xLeft = Math.max(0, x - 1);
+                    const xRight = Math.min(width - 1, x + 1);
+
+                    const idx = (yMid + x) * 4;
+                    const idxUp = (yUp + x) * 4;
+                    const idxDown = (yDown + x) * 4;
+                    const idxLeft = (yMid + xLeft) * 4;
+                    const idxRight = (yMid + xRight) * 4;
+
+                    for (let c = 0; c < 3; c++) {
+                        const val = src[idx + c] * center +
+                                    (src[idxUp + c] + src[idxDown + c] + src[idxLeft + c] + src[idxRight + c]) * neighbor;
+                        dst[idx + c] = val < 0 ? 0 : val > 255 ? 255 : val;
+                    }
+                    dst[idx + 3] = src[idx + 3]; // Alpha
+                }
+            }
+
+            ctx.putImageData(output, 0, 0);
+        }
+
+        function canvasToBlob(canvas, type, quality) {
+            return new Promise((resolve) => {
+                canvas.toBlob((blob) => resolve(blob), type, quality);
+            });
+        }
+
+        function downloadOptimizedPhoto() {
+            if (!state.optimizedUrl) return;
+            const a = document.createElement('a');
+            const origName = state.originalFile ? state.originalFile.name.replace(/\.[^/.]+$/, '') : 'foto';
+            a.href = state.optimizedUrl;
+            a.download = `${origName}_WA_HD.jpg`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('Foto HD berhasil diunduh! Siap diunggah ke Status WA.');
+        }
+
+        // ==========================================
+        // INTERAKSI SLIDER BEFORE VS AFTER
+        // ==========================================
+        const compareWrapper = document.getElementById('compare-wrapper');
+        const beforeOverlay = document.getElementById('before-overlay');
+        const compareDivider = document.getElementById('compare-divider');
+        const btnHoldCompare = document.getElementById('btn-hold-compare');
+
+        function updateCompareSlider(clientX) {
+            const rect = compareWrapper.getBoundingClientRect();
+            if (rect.width === 0) return;
+            let pct = ((clientX - rect.left) / rect.width) * 100;
+            pct = Math.max(0, Math.min(100, pct));
+            state.comparePosition = pct;
+            beforeOverlay.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+            compareDivider.style.left = `${pct}%`;
+        }
+
+        compareWrapper.addEventListener('mousedown', (e) => {
+            state.isDraggingSlider = true;
+            updateCompareSlider(e.clientX);
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (state.isDraggingSlider) updateCompareSlider(e.clientX);
+        });
+        window.addEventListener('mouseup', () => {
+            state.isDraggingSlider = false;
+        });
+
+        // Touch support untuk layar HP
+        compareWrapper.addEventListener('touchstart', (e) => {
+            state.isDraggingSlider = true;
+            if (e.touches.length > 0) updateCompareSlider(e.touches[0].clientX);
+        }, { passive: true });
+        window.addEventListener('touchmove', (e) => {
+            if (state.isDraggingSlider && e.touches.length > 0) {
+                updateCompareSlider(e.touches[0].clientX);
+            }
+        }, { passive: true });
+        window.addEventListener('touchend', () => {
+            state.isDraggingSlider = false;
+        });
+
+        // Tombol "Tahan: Lihat Asli"
+        function showFullOriginal() {
+            beforeOverlay.style.clipPath = `inset(0 0% 0 0)`;
+            compareDivider.style.opacity = '0';
+        }
+        function restoreSliderView() {
+            beforeOverlay.style.clipPath = `inset(0 ${100 - state.comparePosition}% 0 0)`;
+            compareDivider.style.opacity = '1';
+        }
+        btnHoldCompare.addEventListener('mousedown', showFullOriginal);
+        btnHoldCompare.addEventListener('mouseup', restoreSliderView);
+        btnHoldCompare.addEventListener('mouseleave', restoreSliderView);
+        btnHoldCompare.addEventListener('touchstart', (e) => { e.preventDefault(); showFullOriginal(); });
+        btnHoldCompare.addEventListener('touchend', restoreSliderView);
+
+
+        // ==========================================
+        // BAGIAN 2: VIDEO STORY OPTIMIZER & SPLITTER
+        // ==========================================
+        function initVideoEditor(file) {
+            document.getElementById('upload-section').classList.add('hidden');
+            document.getElementById('photo-workspace').classList.add('hidden');
+            document.getElementById('video-workspace').classList.remove('hidden');
+
+            document.getElementById('video-filename').textContent = file.name;
+            document.getElementById('video-parts-container').classList.add('hidden');
+            document.getElementById('video-parts-list').innerHTML = '';
+
+            const url = URL.createObjectURL(file);
+            state.videoUrl = url;
+
+            const player = document.getElementById('video-player');
+            player.src = url;
+
+            player.onloadedmetadata = () => {
+                const w = player.videoWidth;
+                const h = player.videoHeight;
+                const dur = player.duration;
+                const size = file.size;
+
+                state.videoMeta = { width: w, height: h, duration: dur, size: size };
+
+                // Hitung estimasi bitrate (Mbps)
+                const bitrateMbps = dur > 0 ? ((size * 8) / dur / 1_000_000).toFixed(2) : '0';
+
+                document.getElementById('vid-stat-res').textContent = `${w}×${h}`;
+                document.getElementById('vid-stat-dur').textContent = formatDuration(dur);
+                document.getElementById('vid-stat-size').textContent = formatBytes(size);
+                document.getElementById('vid-stat-bitrate').textContent = `${bitrateMbps} Mbps`;
+
+                // Analisis Diagnostik untuk pengguna
+                const diagBox = document.getElementById('vid-diagnostic');
+                const diagText = document.getElementById('vid-diagnostic-text');
+                const warnings = [];
+
+                if (dur > 30) {
+                    warnings.push(`Durasi video ${Math.ceil(dur)} detik (melebihi batas 30 detik Status WA standar). Fitur Auto-Split siap membagi video menjadi beberapa bagian.`);
+                }
+                if (parseFloat(bitrateMbps) > 5.0 || Math.max(w, h) > 1920) {
+                    warnings.push(`Bitrate/resolusi sangat tinggi (${bitrateMbps} Mbps). Tanpa optimasi, server WA akan mengompresnya secara paksa hingga pecah.`);
+                }
+
+                if (warnings.length > 0) {
+                    diagBox.className = 'px-4 py-3 bg-amber-500/10 border-t border-amber-500/20 text-xs text-amber-200 flex items-start gap-2.5';
+                    diagText.textContent = warnings.join(' ');
+                } else {
+                    diagBox.className = 'px-4 py-3 bg-wa-green/10 border-t border-wa-green/20 text-xs text-wa-green flex items-start gap-2.5';
+                    diagText.textContent = 'Video sudah memiliki durasi & ukuran yang cukup ideal. Anda tetap bisa menerapkan peningkatan ketajaman visual.';
+                }
+
+                updateSplitEstimate();
+                updateVideoLiveFilter();
+            };
+        }
+
+        function setVideoSplitDuration(sec) {
+            state.videoConfig.splitDuration = sec;
+            document.querySelectorAll('.split-btn').forEach(btn => {
+                if (parseInt(btn.dataset.split) === sec) {
+                    btn.className = 'split-btn py-2 px-2 rounded-xl border text-xs font-semibold transition-all bg-wa-green/15 border-wa-green text-wa-green';
+                } else {
+                    btn.className = 'split-btn py-2 px-2 rounded-xl border border-wa-border bg-wa-panel/50 text-wa-muted hover:text-white text-xs font-semibold transition-all';
+                }
+            });
+            updateSplitEstimate();
+        }
+
+        function setVideoQualityPreset(preset) {
+            state.videoConfig.qualityPreset = preset;
+            document.querySelectorAll('.vqual-btn').forEach(btn => {
+                if (btn.dataset.vqual === preset) {
+                    btn.className = 'vqual-btn py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all bg-wa-green/15 border-wa-green text-wa-green text-left';
+                } else {
+                    btn.className = 'vqual-btn py-2.5 px-3 rounded-xl border border-wa-border bg-wa-panel/50 text-wa-muted hover:text-white text-xs font-semibold transition-all text-left';
+                }
+            });
+        }
+
+        function updateSplitEstimate() {
+            const dur = state.videoMeta.duration;
+            const split = state.videoConfig.splitDuration;
+            const el = document.getElementById('split-estimate-info');
+            if (!dur) return;
+
+            if (split === 0 || dur <= split) {
+                el.textContent = `Estimasi hasil: 1 bagian video utuh (${formatDuration(dur)})`;
+            } else {
+                const parts = Math.ceil(dur / split);
+                el.textContent = `Estimasi hasil: Akan dipotong menjadi ${parts} bagian (@ ${split} detik)`;
+            }
+        }
+
+        function updateVideoLiveFilter() {
+            const b = parseInt(document.getElementById('slider-vid-bright').value);
+            const c = parseInt(document.getElementById('slider-vid-contrast').value);
+            state.videoConfig.brightness = b;
+            state.videoConfig.contrast = c;
+
+            document.getElementById('val-vid-bright').textContent = `${b > 0 ? '+' : ''}${b}%`;
+            document.getElementById('val-vid-contrast').textContent = `${c > 0 ? '+' : ''}${c}%`;
+
+            const player = document.getElementById('video-player');
+            player.style.filter = `brightness(${100 + b}%) contrast(${100 + c}%) saturate(105%)`;
+        }
+
+        function cancelVideoProcessing() {
+            state.abortVideoFlag = true;
+            if (state.activeRecorder && state.activeRecorder.state !== 'inactive') {
+                state.activeRecorder.stop();
+            }
+            showToast('Proses video dibatalkan.', 'info');
+        }
+
+        // Pemrosesan & Auto-Split Video berbasis Canvas + MediaRecorder
+        async function startVideoProcessing() {
+            if (state.isProcessingVideo || !state.videoUrl) return;
+
+            if (typeof MediaRecorder === 'undefined') {
+                showToast('Browser Anda tidak mendukung perekaman video otomatis.', 'error');
+                return;
+            }
+
+            state.isProcessingVideo = true;
+            state.abortVideoFlag = false;
+
+            const btnProcess = document.getElementById('btn-process-video');
+            const btnCancel = document.getElementById('btn-cancel-video');
+            const progressBox = document.getElementById('video-progress-box');
+            const progressLabel = document.getElementById('video-progress-label');
+            const progressPct = document.getElementById('video-progress-pct');
+            const progressBar = document.getElementById('video-progress-bar');
+            const partsContainer = document.getElementById('video-parts-container');
+            const partsList = document.getElementById('video-parts-list');
+
+            btnProcess.disabled = true;
+            btnProcess.classList.add('opacity-50', 'cursor-not-allowed');
+            btnCancel.classList.remove('hidden');
+            progressBox.classList.remove('hidden');
+            partsContainer.classList.remove('hidden');
+            partsList.innerHTML = '';
+
+            try {
+                // Buat elemen video tersembunyi khusus rendering agar tidak mengganggu preview
+                const renderVid = document.createElement('video');
+                renderVid.src = state.videoUrl;
+                renderVid.muted = false;
+                renderVid.playsInline = true;
+                renderVid.crossOrigin = 'anonymous';
+
+                await new Promise((res, rej) => {
+                    renderVid.onloadedmetadata = res;
+                    renderVid.onerror = rej;
+                });
+
+                const totalDur = renderVid.duration;
+                const splitDur = state.videoConfig.splitDuration > 0 ? state.videoConfig.splitDuration : totalDur;
+                const totalParts = Math.ceil(totalDur / splitDur);
+
+                // Tentukan dimensi target (720p atau 1080p)
+                const maxShortSide = state.videoConfig.qualityPreset === '1080p' ? 1080 : 720;
+                const targetBitrate = state.videoConfig.qualityPreset === '1080p' ? 3_500_000 : 2_800_000;
+
+                let outW = renderVid.videoWidth;
+                let outH = renderVid.videoHeight;
+                const shortSide = Math.min(outW, outH);
+
+                if (shortSide > maxShortSide) {
+                    const scale = maxShortSide / shortSide;
+                    outW = Math.round((outW * scale) / 2) * 2; // pastikan genap untuk codec video
+                    outH = Math.round((outH * scale) / 2) * 2;
+                }
+
+                const canvas = document.getElementById('video-work-canvas');
+                canvas.width = outW;
+                canvas.height = outH;
+                const ctx = canvas.getContext('2d');
+
+                // Pilih MIME Type terbaik yang didukung browser (prioritaskan MP4 jika tersedia, fallback WebM)
+                const mimeCandidates = [
+                    'video/mp4;codecs=avc1,mp4a.40.2',
+                    'video/mp4',
+                    'video/webm;codecs=vp9,opus',
+                    'video/webm;codecs=vp8,opus',
+                    'video/webm'
+                ];
+                const selectedMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+                const fileExt = selectedMime.includes('mp4') ? 'mp4' : 'webm';
+
+                // Tangkap audio stream jika tersedia
+                let audioTracks = [];
+                try {
+                    const vidStream = renderVid.captureStream ? renderVid.captureStream() : renderVid.mozCaptureStream ? renderVid.mozCaptureStream() : null;
+                    if (vidStream) {
+                        audioTracks = vidStream.getAudioTracks();
+                    }
+                } catch (e) {
+                    console.warn('Audio capture tidak tersedia:', e);
+                }
+
+                const origBaseName = state.originalFile ? state.originalFile.name.replace(/\.[^/.]+$/, '') : 'StoryVideo';
+
+                for (let partIdx = 0; partIdx < totalParts; partIdx++) {
+                    if (state.abortVideoFlag) break;
+
+                    const startTime = partIdx * splitDur;
+                    const endTime = Math.min(totalDur, (partIdx + 1) * splitDur);
+                    const partDuration = endTime - startTime;
+
+                    progressLabel.textContent = `Memproses Part ${partIdx + 1} dari ${totalParts}...`;
+                    progressPct.textContent = '0%';
+                    progressBar.style.width = '0%';
+
+                    const blob = await recordVideoSegment({
+                        videoEl: renderVid,
+                        canvas,
+                        ctx,
+                        startTime,
+                        endTime,
+                        partDuration,
+                        audioTracks,
+                        mimeType: selectedMime,
+                        bitrate: targetBitrate,
+                        onProgress: (pct) => {
+                            progressPct.textContent = `${pct}%`;
+                            progressBar.style.width = `${pct}%`;
+                        }
+                    });
+
+                    if (state.abortVideoFlag) break;
+
+                    // Tambahkan item download ke daftar
+                    const partUrl = URL.createObjectURL(blob);
+                    const partNum = partIdx + 1;
+                    const fileName = totalParts > 1 
+                        ? `${origBaseName}_WA_HD_Part${partNum}.${fileExt}`
+                        : `${origBaseName}_WA_HD.${fileExt}`;
+
+                    appendVideoPartItem({
+                        partNum,
+                        totalParts,
+                        duration: partDuration,
+                        size: blob.size,
+                        url: partUrl,
+                        fileName
+                    });
+                }
+
+                if (!state.abortVideoFlag) {
+                    showToast(`Selesai! ${totalParts} bagian video HD siap diunduh.`);
+                }
+
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal memproses video. Coba gunakan browser Chrome/Edge versi terbaru.', 'error');
+            } finally {
+                state.isProcessingVideo = false;
+                state.activeRecorder = null;
+                btnProcess.disabled = false;
+                btnProcess.classList.remove('opacity-50', 'cursor-not-allowed');
+                btnCancel.classList.add('hidden');
+                progressBox.classList.add('hidden');
+            }
+        }
+
+        function recordVideoSegment({ videoEl, canvas, ctx, startTime, endTime, partDuration, audioTracks, mimeType, bitrate, onProgress }) {
+            return new Promise((resolve, reject) => {
+                videoEl.currentTime = startTime;
+
+                videoEl.onseeked = () => {
+                    videoEl.onseeked = null;
+
+                    const canvasStream = canvas.captureStream(30); // 30 FPS stabil
+                    const combinedStream = new MediaStream([
+                        ...canvasStream.getVideoTracks(),
+                        ...audioTracks
+                    ]);
+
+                    const options = { videoBitsPerSecond: bitrate };
+                    if (mimeType) options.mimeType = mimeType;
+
+                    let recorder;
+                    try {
+                        recorder = new MediaRecorder(combinedStream, options);
+                    } catch (e) {
+                        recorder = new MediaRecorder(combinedStream);
+                    }
+
+                    state.activeRecorder = recorder;
+                    const chunks = [];
+
+                    recorder.ondataavailable = (e) => {
+                        if (e.data && e.data.size > 0) chunks.push(e.data);
+                    };
+
+                    recorder.onstop = () => {
+                        const finalBlob = new Blob(chunks, { type: mimeType || 'video/webm' });
+                        resolve(finalBlob);
+                    };
+
+                    recorder.onerror = (err) => reject(err);
+
+                    let rafId = null;
+                    const b = 100 + state.videoConfig.brightness;
+                    const c = 100 + state.videoConfig.contrast;
+                    const filterStr = `brightness(${b}%) contrast(${c}%) saturate(105%)`;
+
+                    function renderFrame() {
+                        if (state.abortVideoFlag) {
+                            videoEl.pause();
+                            if (recorder.state !== 'inactive') recorder.stop();
+                            return;
+                        }
+
+                        ctx.filter = filterStr;
+                        ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+
+                        const elapsed = videoEl.currentTime - startTime;
+                        const pct = Math.min(100, Math.max(0, Math.round((elapsed / partDuration) * 100)));
+                        onProgress(pct);
+
+                        if (videoEl.currentTime >= endTime || videoEl.ended) {
+                            videoEl.pause();
+                            if (recorder.state !== 'inactive') recorder.stop();
+                            return;
+                        }
+
+                        rafId = requestAnimationFrame(renderFrame);
+                    }
+
+                    recorder.start(200);
+                    videoEl.play().then(() => {
+                        renderFrame();
+                    }).catch(err => {
+                        // Fallback jika autoplay dengan audio diblokir browser
+                        videoEl.muted = true;
+                        videoEl.play().then(() => renderFrame()).catch(reject);
+                    });
+                };
+            });
+        }
+
+        function appendVideoPartItem({ partNum, totalParts, duration, size, url, fileName }) {
+            const list = document.getElementById('video-parts-list');
+            const item = document.createElement('div');
+            item.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-wa-panel border border-wa-border';
+            
+            const title = totalParts > 1 ? `Part ${partNum} / ${totalParts}` : 'Video HD Utuh';
+            
+            item.innerHTML = `
+                <div class="min-w-0">
+                    <div class="text-xs font-bold text-white flex items-center gap-2">
+                        <span>${title}</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-wa-bg text-wa-green">${Math.round(duration)}d</span>
+                    </div>
+                    <div class="text-[11px] text-wa-muted truncate mt-0.5">${fileName} &bull; ${formatBytes(size)}</div>
+                </div>
+                <a href="${url}" download="${fileName}" onclick="showToast('Mengunduh ${title}...')" class="px-3.5 py-2 rounded-lg bg-wa-green hover:bg-[#20bd5a] text-wa-bg font-bold text-xs shrink-0 flex items-center gap-1.5 transition-transform active:scale-95">
+                    <i data-lucide="download" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+                    <span>Download</span>
+                </a>
+            `;
+            list.appendChild(item);
+            lucide.createIcons({ root: item });
+        }
+    </script>
+</body>
+</html>
+```

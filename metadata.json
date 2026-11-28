@@ -1,0 +1,6 @@
+{
+  "name": "WA Story HD",
+  "description": "Optimizer foto dan video HD anti-pecah serta auto-splitter 30s/60s untuk Status WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

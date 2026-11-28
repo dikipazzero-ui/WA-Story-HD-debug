@@ -1,0 +1,61 @@
+<resources>
+    <string name="app_name">WA Story HD</string>
+    <string name="app_badge">OPTIMIZER</string>
+    <string name="app_subtitle">Anti-pecah &amp; anti-buram untuk Status WhatsApp</string>
+
+    <string name="nav_optimizer">Optimizer</string>
+    <string name="nav_tips">Trik WA HD</string>
+
+    <string name="dropzone_title">Pilih Foto atau Video HD</string>
+    <string name="dropzone_desc">Mendukung JPG, PNG, WEBP untuk Foto HD serta MP4, MOV, WEBM untuk Video Story &amp; Auto-Splitter.</string>
+    <string name="dropzone_cta">Pilih File dari Perangkat</string>
+    <string name="dropzone_pick_photo">Pilih Foto</string>
+    <string name="dropzone_pick_video">Pilih Video</string>
+
+    <string name="badge_private_title">100% Privat</string>
+    <string name="badge_private_sub">Proses di Perangkat</string>
+    <string name="badge_smart_title">1080p Smart</string>
+    <string name="badge_smart_sub">Anti-Kompresi WA</string>
+    <string name="badge_split_title">Auto-Split</string>
+    <string name="badge_split_sub">Potong Video 30s/60s</string>
+
+    <string name="mode_photo_hd">Mode Foto HD</string>
+    <string name="mode_video_story">Mode Video Story</string>
+    <string name="hold_compare">Tahan: Lihat Asli</string>
+    <string name="change_file">Ganti File</string>
+    <string name="label_original">Asli</string>
+    <string name="label_optimized">HD Optimized</string>
+    <string name="processing_photo">Memproses ketajaman HD…</string>
+
+    <string name="stat_before">Sebelum (Asli)</string>
+    <string name="stat_after">Sesudah (Siap WA)</string>
+    <string name="stat_safe">Aman Kompresi WA</string>
+    <string name="stat_large">File Besar (&gt;1.8MB)</string>
+
+    <string name="preset_title">Preset "WA Anti-Blur"</string>
+    <string name="preset_desc">Setelan otomatis Sharpen +20%, Contrast +5% &amp; 1080p.</string>
+    <string name="preset_apply">Terapkan</string>
+
+    <string name="section_resolution">1. Target Resolusi Cerdas</string>
+    <string name="section_aspect">2. Rasio Aspek Status</string>
+    <string name="section_filters">3. Penajaman &amp; Warna</string>
+    <string name="section_quality">4. Kualitas JPEG &amp; Batas Aman WA</string>
+    <string name="reset_filters">Reset Filter</string>
+    <string name="smart_cap_label">Kunci ukuran file &lt; 1.8 MB (Cegah kompresi paksa WA)</string>
+    <string name="save_photo_cta">Simpan Foto HD ke Galeri</string>
+    <string name="share_cta">Bagikan ke WA</string>
+
+    <string name="video_settings_title">Pengaturan Video &amp; Auto-Split</string>
+    <string name="video_settings_desc">Optimalkan bitrate &amp; potong otomatis agar tidak pecah saat diunggah ke Story WA.</string>
+    <string name="video_split_section">1. Mode Pemotongan (Auto-Split)</string>
+    <string name="video_quality_section">2. Target Resolusi &amp; Bitrate Aman</string>
+    <string name="video_visual_section">3. Penyesuaian Visual Video</string>
+    <string name="process_video_cta">Proses &amp; Potong Video HD</string>
+    <string name="cancel_video_cta">Batalkan Proses</string>
+    <string name="video_results_title">Hasil Video HD Siap Simpan</string>
+
+    <string name="tips_badge">Rahasia Anti-Buram</string>
+    <string name="tips_hero_title">Kenapa Status WhatsApp Sering Pecah &amp; Buram?</string>
+    <string name="tips_hero_body">Server WhatsApp otomatis mengompresi gambar di atas 1.5 MB - 2 MB atau resolusi raksasa (seperti kamera 48MP/108MP) secara agresif. Dengan mengoptimalkan resolusi ke 1080p dan menambahkan sedikit Sharpening sebelum upload, algoritma kompresi WA tidak akan merusak detail foto maupun video Anda.</string>
+    <string name="tips_back_cta">Kembali ke Optimizer</string>
+</resources>

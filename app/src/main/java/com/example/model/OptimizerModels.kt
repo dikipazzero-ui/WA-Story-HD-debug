@@ -1,0 +1,115 @@
+package com.example.model
+
+import android.graphics.Bitmap
+import android.net.Uri
+import java.io.File
+
+enum class MediaMode {
+    NONE,
+    PHOTO,
+    VIDEO
+}
+
+enum class PhotoResolutionTarget(
+    val maxWidthPx: Int,
+    val title: String,
+    val subtitle: String
+) {
+    P1080(1080, "1080p", "Standar WA"),
+    P1440(1440, "1440p", "2K Ultra HD"),
+    ORIGINAL(0, "Asli", "Tanpa Resize")
+}
+
+enum class PhotoAspectTarget(val label: String) {
+    ORIGINAL("Rasio Asli"),
+    RATIO_9_16_BLUR("9:16 Blur BG"),
+    RATIO_9_16_CROP("9:16 Full Crop")
+}
+
+data class PhotoConfig(
+    val resolutionTarget: PhotoResolutionTarget = PhotoResolutionTarget.P1080,
+    val aspectTarget: PhotoAspectTarget = PhotoAspectTarget.ORIGINAL,
+    val sharpen: Int = 20,      // 0..100
+    val contrast: Int = 5,      // -20..40
+    val saturation: Int = 5,    // -30..40
+    val quality: Int = 92,      // 60..100
+    val smartCap: Boolean = true
+)
+
+data class MediaStats(
+    val width: Int = 0,
+    val height: Int = 0,
+    val sizeBytes: Long = 0L,
+    val formatLabel: String = "JPG"
+)
+
+data class PhotoSessionState(
+    val sourceUri: Uri? = null,
+    val fileName: String = "",
+    val origStats: MediaStats = MediaStats(),
+    val newStats: MediaStats = MediaStats(),
+    val isSafeSize: Boolean = true,
+    val sourceBitmap: Bitmap? = null,
+    val originalPreviewBitmap: Bitmap? = null,
+    val optimizedPreviewBitmap: Bitmap? = null,
+    val outputFile: File? = null,
+    val isProcessing: Boolean = false,
+    val config: PhotoConfig = PhotoConfig()
+)
+
+enum class VideoSplitMode(
+    val seconds: Int,
+    val title: String,
+    val subtitle: String
+) {
+    SEC_30(30, "Per 30 Detik", "Klasik WA"),
+    SEC_60(60, "Per 60 Detik", "WA Terbaru"),
+    FULL(0, "Utuh", "Tanpa Potong")
+}
+
+enum class VideoQualityPreset(
+    val shortSidePx: Int,
+    val bitrateBps: Int,
+    val title: String,
+    val subtitle: String
+) {
+    HD_720P(720, 2_800_000, "720p HD (2.8 Mbps)", "Paling stabil & cepat"),
+    FHD_1080P(1080, 3_500_000, "1080p FHD (3.5 Mbps)", "Ketajaman maksimal")
+}
+
+data class VideoMeta(
+    val width: Int = 0,
+    val height: Int = 0,
+    val durationMs: Long = 0L,
+    val sizeBytes: Long = 0L,
+    val bitrateMbps: Double = 0.0
+)
+
+data class VideoConfig(
+    val splitMode: VideoSplitMode = VideoSplitMode.SEC_30,
+    val qualityPreset: VideoQualityPreset = VideoQualityPreset.HD_720P,
+    val brightness: Int = 3,  // -15..25
+    val contrast: Int = 8     // -10..30
+)
+
+data class VideoPartResult(
+    val partNumber: Int,
+    val totalParts: Int,
+    val durationMs: Long,
+    val sizeBytes: Long,
+    val file: File,
+    val fileName: String,
+    val savedToGallery: Boolean = false
+)
+
+data class VideoSessionState(
+    val sourceUri: Uri? = null,
+    val fileName: String = "",
+    val meta: VideoMeta = VideoMeta(),
+    val config: VideoConfig = VideoConfig(),
+    val isProcessing: Boolean = false,
+    val currentPart: Int = 0,
+    val totalParts: Int = 1,
+    val currentPartProgress: Int = 0,
+    val parts: List<VideoPartResult> = emptyList()
+)

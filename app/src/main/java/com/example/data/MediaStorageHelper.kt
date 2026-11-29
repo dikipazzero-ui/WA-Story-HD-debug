@@ -3,6 +3,7 @@ package com.example.data
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -170,14 +171,41 @@ object MediaStorageHelper {
     fun shareMediaFile(context: Context, file: File, mimeType: String) {
         val authority = "${context.packageName}.fileprovider"
         val contentUri = FileProvider.getUriForFile(context, authority, file)
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+        val baseIntent = Intent(Intent.ACTION_SEND).apply {
             type = mimeType
             putExtra(Intent.EXTRA_STREAM, contentUri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        val chooser = Intent.createChooser(shareIntent, "Bagikan Media HD ke WhatsApp")
+
+        // Prefer direct WhatsApp or WhatsApp Business if installed, fallback to chooser
+        val waPackage = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { pkg ->
+            isPackageInstalled(context, pkg)
+        }
+
+        if (waPackage != null) {
+            val directIntent = Intent(baseIntent).apply {
+                setPackage(waPackage)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val resolved = context.packageManager.resolveActivity(directIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            if (resolved != null) {
+                context.startActivity(directIntent)
+                return
+            }
+        }
+
+        val chooser = Intent.createChooser(baseIntent, "Bagikan Media HD ke WhatsApp")
         chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(chooser)
+    }
+
+    private fun isPackageInstalled(context: Context, packageName: String): Boolean {
+        return try {
+            context.packageManager.getPackageInfo(packageName, 0)
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     fun formatBytes(bytes: Long): String {

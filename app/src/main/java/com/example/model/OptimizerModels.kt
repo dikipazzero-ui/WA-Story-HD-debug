@@ -11,13 +11,14 @@ enum class MediaMode {
 }
 
 enum class PhotoResolutionTarget(
-    val maxWidthPx: Int,
+    val maxShortSidePx: Int,
+    val maxLongSidePx: Int,
     val title: String,
     val subtitle: String
 ) {
-    P1080(1080, "1080p", "Standar WA"),
-    P1440(1440, "1440p", "2K Ultra HD"),
-    ORIGINAL(0, "Asli", "Tanpa Resize")
+    P1080(1080, 1920, "1080p", "Standar WA"),
+    P1440(1440, 2560, "1440p", "2K Ultra HD"),
+    ORIGINAL(0, 0, "Asli", "Tanpa Resize")
 }
 
 enum class PhotoAspectTarget(val label: String) {
@@ -29,9 +30,9 @@ enum class PhotoAspectTarget(val label: String) {
 data class PhotoConfig(
     val resolutionTarget: PhotoResolutionTarget = PhotoResolutionTarget.P1080,
     val aspectTarget: PhotoAspectTarget = PhotoAspectTarget.ORIGINAL,
-    val sharpen: Int = 20,      // 0..100
-    val contrast: Int = 5,      // -20..40
-    val saturation: Int = 5,    // -30..40
+    val sharpen: Int = 40,      // 0..100
+    val contrast: Int = 8,      // -20..40
+    val saturation: Int = 8,    // -30..40
     val quality: Int = 92,      // 60..100
     val smartCap: Boolean = true
 )
@@ -74,15 +75,15 @@ enum class VideoQualityPreset(
     val title: String,
     val subtitle: String
 ) {
-    HD_720P(720, 2_800_000, 4_200_000, "720p HD", "Stabil & cepat"),
-    FHD_1080P(1080, 3_500_000, 5_500_000, "1080p FHD", "Ketajaman maksimal")
+    HD_720P(720, 2_500_000, 3_800_000, "720p WA HD", "Anti-kompresi WA"),
+    FHD_1080P(1080, 3_600_000, 5_200_000, "1080p Ultra", "Untuk Chat HD")
 }
 
 enum class VideoFpsMode(
     val title: String,
     val subtitle: String
 ) {
-    ORIGINAL("Asli", "Sesuai video"),
+    ORIGINAL("30 FPS WA", "Aman Story WA"),
     SMOOTH_60("60 FPS Smooth", "Interpolasi gerak")
 }
 
@@ -99,9 +100,9 @@ data class VideoConfig(
     val splitMode: VideoSplitMode = VideoSplitMode.SEC_30,
     val qualityPreset: VideoQualityPreset = VideoQualityPreset.HD_720P,
     val fpsMode: VideoFpsMode = VideoFpsMode.SMOOTH_60,
-    val hdSharpen: Int = 20,  // 0..60
-    val brightness: Int = 3,  // -15..25
-    val contrast: Int = 8     // -10..30
+    val hdSharpen: Int = 35,  // 0..70
+    val brightness: Int = 4,  // -15..25
+    val contrast: Int = 10    // -10..30
 )
 
 data class VideoPartResult(

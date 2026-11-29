@@ -88,6 +88,7 @@ fun VideoWorkspace(
     onProcessClick: () -> Unit,
     onCancelClick: () -> Unit,
     onSavePartClick: (VideoPartResult) -> Unit,
+    onSaveAllPartsClick: () -> Unit,
     onSharePartClick: (VideoPartResult) -> Unit,
     onResetWorkspace: () -> Unit,
     modifier: Modifier = Modifier
@@ -122,6 +123,7 @@ fun VideoWorkspace(
                     onProcessClick = onProcessClick,
                     onCancelClick = onCancelClick,
                     onSavePartClick = onSavePartClick,
+                    onSaveAllPartsClick = onSaveAllPartsClick,
                     onSharePartClick = onSharePartClick,
                     modifier = Modifier.weight(0.9f)
                 )
@@ -146,6 +148,7 @@ fun VideoWorkspace(
                     onProcessClick = onProcessClick,
                     onCancelClick = onCancelClick,
                     onSavePartClick = onSavePartClick,
+                    onSaveAllPartsClick = onSaveAllPartsClick,
                     onSharePartClick = onSharePartClick
                 )
             }
@@ -385,6 +388,7 @@ private fun VideoControlsPane(
     onProcessClick: () -> Unit,
     onCancelClick: () -> Unit,
     onSavePartClick: (VideoPartResult) -> Unit,
+    onSaveAllPartsClick: () -> Unit,
     onSharePartClick: (VideoPartResult) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -562,7 +566,7 @@ private fun VideoControlsPane(
                     label = "Ketajaman HD (Anti-Blur)",
                     valueText = "+${state.config.hdSharpen}%",
                     value = state.config.hdSharpen.toFloat(),
-                    valueRange = 0f..60f,
+                    valueRange = 0f..70f,
                     onValueChange = { onHdSharpenChange(it.roundToInt()) },
                     testTag = "slider_vid_sharpen"
                 )
@@ -699,20 +703,43 @@ private fun VideoControlsPane(
                 HorizontalDivider(color = WaBorder)
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            tint = WaGreen,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.video_results_title).uppercase(),
-                            color = WaGreen,
-                            style = MaterialTheme.typography.labelMedium
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = WaGreen,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.video_results_title).uppercase(),
+                                color = WaGreen,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+
+                        if (state.parts.size > 1 && state.parts.any { !it.savedToGallery }) {
+                            OutlinedButton(
+                                onClick = onSaveAllPartsClick,
+                                border = BorderStroke(1.dp, WaGreen.copy(alpha = 0.6f)),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = WaGreen),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.testTag("save_all_parts_button")
+                            ) {
+                                Text(
+                                    text = "Simpan Semua",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
                     }
 
                     state.parts.forEach { part ->
@@ -720,6 +747,19 @@ private fun VideoControlsPane(
                             part = part,
                             onSaveClick = { onSavePartClick(part) },
                             onShareClick = { onSharePartClick(part) }
+                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = WaPanel.copy(alpha = 0.65f),
+                        border = BorderStroke(1.dp, WaBorder)
+                    ) {
+                        Text(
+                            text = "Tips Story HD: Tekan ikon Bagikan -> kirim ke Chat Anda sendiri dengan tombol HD aktif -> Teruskan ke Status Saya agar video tetap tajam.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = WaMuted,
+                            modifier = Modifier.padding(10.dp)
                         )
                     }
                 }

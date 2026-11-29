@@ -395,7 +395,7 @@ private fun PhotoPreviewPane(
                             border = if (state.isSafeSize) null else BorderStroke(0.5.dp, WaAmberBorder)
                         ) {
                             Text(
-                                text = if (state.isSafeSize) "Aman WA" else ">1.8MB",
+                                text = if (state.isSafeSize) "Aman WA" else ">1.25MB",
                                 color = if (state.isSafeSize) WaGreen else WaAmberText,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -631,7 +631,7 @@ private fun PhotoControlsPane(
             // 4. Kualitas JPEG & Smart Cap
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val qualityBadge = if (state.config.smartCap) {
-                    "${state.config.quality}% (Auto < 1.8MB)"
+                    "${state.config.quality}% (Auto < 1.25MB)"
                 } else {
                     "${state.config.quality}% (Manual)"
                 }
@@ -722,6 +722,19 @@ private fun PhotoControlsPane(
                         text = stringResource(R.string.share_cta),
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = WaPanel.copy(alpha = 0.65f),
+                    border = BorderStroke(1.dp, WaBorder)
+                ) {
+                    Text(
+                        text = "Trik Anti-Buram WA: Tekan Bagikan ke WA -> kirim ke Chat Anda sendiri dengan tombol HD aktif -> Teruskan ke Status Saya.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = WaMuted,
+                        modifier = Modifier.padding(10.dp)
                     )
                 }
             }

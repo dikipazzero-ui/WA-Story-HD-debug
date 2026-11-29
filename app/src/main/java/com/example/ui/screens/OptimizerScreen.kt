@@ -145,6 +145,7 @@ fun OptimizerScreen(
                     onProcessClick = viewModel::startVideoProcessing,
                     onCancelClick = { viewModel.cancelVideoProcessing(silent = false) },
                     onSavePartClick = viewModel::saveVideoPart,
+                    onSaveAllPartsClick = viewModel::saveAllVideoParts,
                     onSharePartClick = viewModel::shareVideoPart,
                     onResetWorkspace = viewModel::resetWorkspace
                 )

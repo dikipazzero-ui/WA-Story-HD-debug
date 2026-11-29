@@ -1,6 +1,7 @@
 package com.example.data
 
 import android.content.Context
+import android.media.MediaCodecInfo
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
@@ -17,6 +18,7 @@ import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
@@ -120,7 +122,7 @@ object VideoOptimizerEngine {
             effects.add(
                 StoryVideoGlEffect(
                     interpolateTo60Fps = false,
-                    sharpenAmount = (hdSharpenPercent / 100f).coerceIn(0f, 0.6f)
+                    sharpenAmount = (hdSharpenPercent / 100f).coerceIn(0f, 0.7f)
                 )
             )
         }
@@ -166,14 +168,15 @@ object VideoOptimizerEngine {
         }
 
         val videoEffects = buildList<Effect> {
-            if (shortSide > targetShortSide && targetShortSide > 0) {
+            // Normalize resolution to exact target (upscales blurry 480p/540p OR downscales 4K/1080p)
+            if (targetShortSide > 0 && shortSide != targetShortSide) {
                 add(Presentation.createForShortSide(targetShortSide))
             }
             if (is60Fps || config.hdSharpen > 0) {
                 add(
                     StoryVideoGlEffect(
                         interpolateTo60Fps = is60Fps,
-                        sharpenAmount = (config.hdSharpen / 100f).coerceIn(0f, 0.6f)
+                        sharpenAmount = (config.hdSharpen / 100f).coerceIn(0f, 0.7f)
                     )
                 )
             }
@@ -186,9 +189,12 @@ object VideoOptimizerEngine {
         }
 
         val encoderFactory = DefaultEncoderFactory.Builder(context)
+            .setEnableFallback(true)
             .setRequestedVideoEncoderSettings(
                 VideoEncoderSettings.Builder()
                     .setBitrate(targetBitrate)
+                    .setBitrateMode(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR)
+                    .setiFrameIntervalSeconds(1f)
                     .build()
             )
             .build()
@@ -224,11 +230,16 @@ object VideoOptimizerEngine {
                 .setEffects(Effects(emptyList(), videoEffects))
                 .build()
 
+            val sequence = EditedMediaItemSequence.withAudioAndVideoFrom(listOf(editedItem))
+            val composition = Composition.Builder(sequence)
+                .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
+                .build()
+
             onSegmentProgress(partNumber, totalParts, 0)
 
             exportSingleSegment(
                 context = context,
-                editedItem = editedItem,
+                composition = composition,
                 encoderFactory = encoderFactory,
                 outputPath = outputFile.absolutePath,
                 onProgress = { pct -> onSegmentProgress(partNumber, totalParts, pct) }
@@ -250,7 +261,7 @@ object VideoOptimizerEngine {
     @OptIn(UnstableApi::class)
     private suspend fun exportSingleSegment(
         context: Context,
-        editedItem: EditedMediaItem,
+        composition: Composition,
         encoderFactory: DefaultEncoderFactory,
         outputPath: String,
         onProgress: (Int) -> Unit
@@ -277,7 +288,7 @@ object VideoOptimizerEngine {
             .addListener(listener)
             .build()
 
-        transformer.start(editedItem, outputPath)
+        transformer.start(composition, outputPath)
 
         val progressJob = kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {
             val holder = ProgressHolder()

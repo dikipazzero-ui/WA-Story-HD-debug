@@ -38,7 +38,8 @@ data class PhotoOptimizeResult(
 
 object PhotoOptimizerEngine {
 
-    private const val MAX_SAFE_BYTES = 1_887_436L // 1.8 MB
+    // WhatsApp Status preserves detail best when JPEG stays <= 1.25 MB at 1080p
+    private const val MAX_SAFE_BYTES = 1_310_720L // 1.25 MB
 
     suspend fun decodeOrientedBitmap(
         context: Context,
@@ -54,7 +55,6 @@ object PhotoOptimizerEngine {
         val rawW = boundsOpts.outWidth.coerceAtLeast(1)
         val rawH = boundsOpts.outHeight.coerceAtLeast(1)
 
-        // Prevent OOM on ultra-high-megapixel camera files while keeping >2K headroom
         var sampleSize = 1
         val maxDecodeSide = 4096
         while ((rawW / sampleSize) > maxDecodeSide || (rawH / sampleSize) > maxDecodeSide) {
@@ -108,16 +108,22 @@ object PhotoOptimizerEngine {
 
         when (config.aspectTarget) {
             PhotoAspectTarget.ORIGINAL -> {
-                val maxDim = config.resolutionTarget.maxWidthPx
-                if (maxDim > 0 && srcW > maxDim) {
-                    val scale = maxDim.toFloat() / srcW.toFloat()
-                    targetW = maxDim
-                    targetH = (srcH * scale).roundToInt().coerceAtLeast(1)
+                val maxShort = config.resolutionTarget.maxShortSidePx
+                val maxLong = config.resolutionTarget.maxLongSidePx
+                if (maxShort > 0 && maxLong > 0) {
+                    val isPortrait = srcH >= srcW
+                    val boundW = if (isPortrait) maxShort else maxLong
+                    val boundH = if (isPortrait) maxLong else maxShort
+                    val scale = min(boundW.toFloat() / srcW.toFloat(), boundH.toFloat() / srcH.toFloat())
+                    if (scale < 1f) {
+                        targetW = (srcW * scale).roundToInt().coerceAtLeast(1)
+                        targetH = (srcH * scale).roundToInt().coerceAtLeast(1)
+                    }
                 }
             }
             PhotoAspectTarget.RATIO_9_16_BLUR,
             PhotoAspectTarget.RATIO_9_16_CROP -> {
-                val baseW = if (config.resolutionTarget.maxWidthPx == 1440) 1440 else 1080
+                val baseW = if (config.resolutionTarget.maxShortSidePx == 1440) 1440 else 1080
                 targetW = baseW
                 targetH = (baseW * 16f / 9f).roundToInt()
             }
@@ -170,19 +176,18 @@ object PhotoOptimizerEngine {
             }
         }
 
-        // Apply 3x3 Convolution Sharpening
+        // Pro Dual-Stage HD Sharpening & Local Clarity
         if (config.sharpen > 0) {
-            applySharpenKernel(outBitmap, config.sharpen / 100f)
+            applyProHdSharpenAndClarity(outBitmap, config.sharpen / 100f)
         }
 
-        // Encode JPEG with Smart Cap (< 1.8 MB)
         var quality = config.quality.coerceIn(60, 100)
         var encodedBytes = compressJpeg(outBitmap, quality)
 
         if (config.smartCap && encodedBytes.size > MAX_SAFE_BYTES) {
             var attempts = 0
-            while (encodedBytes.size > MAX_SAFE_BYTES && quality > 65 && attempts < 6) {
-                quality = (quality - 5).coerceAtLeast(65)
+            while (encodedBytes.size > MAX_SAFE_BYTES && quality > 65 && attempts < 7) {
+                quality = (quality - 4).coerceAtLeast(65)
                 encodedBytes = compressJpeg(outBitmap, quality)
                 attempts++
             }
@@ -193,10 +198,17 @@ object PhotoOptimizerEngine {
             outputFile.writeBytes(encodedBytes)
         }
 
-        // Decode compressed bytes for accurate WYSIWYG preview (capped to 1440px max side for UI)
-        val previewBitmap = createUiPreviewBitmap(outBitmap, targetW, targetH)
-        if (previewBitmap !== outBitmap) {
+        // Decode compressed bytes so UI preview reflects the exact output JPEG
+        val decodedPreview = BitmapFactory.decodeByteArray(encodedBytes, 0, encodedBytes.size)
+        val previewBitmap = if (decodedPreview != null) {
+            val scaled = createUiPreviewBitmap(decodedPreview, targetW, targetH)
+            if (scaled !== decodedPreview) decodedPreview.recycle()
             outBitmap.recycle()
+            scaled
+        } else {
+            val scaled = createUiPreviewBitmap(outBitmap, targetW, targetH)
+            if (scaled !== outBitmap) outBitmap.recycle()
+            scaled
         }
 
         PhotoOptimizeResult(
@@ -304,7 +316,6 @@ object PhotoOptimizerEngine {
             Paint(Paint.FILTER_BITMAP_FLAG)
         )
 
-        // Fast 2-pass box blur on tiny bitmap (instant & smooth)
         boxBlurInPlace(small, radius = 4, passes = 2)
         return small
     }
@@ -317,7 +328,6 @@ object PhotoOptimizerEngine {
         bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
 
         repeat(passes) {
-            // Horizontal pass
             for (y in 0 until h) {
                 val rowOffset = y * w
                 for (x in 0 until w) {
@@ -340,7 +350,6 @@ object PhotoOptimizerEngine {
                         (bSum / count)
                 }
             }
-            // Vertical pass
             for (x in 0 until w) {
                 for (y in 0 until h) {
                     var rSum = 0
@@ -366,9 +375,14 @@ object PhotoOptimizerEngine {
         bitmap.setPixels(pixels, 0, w, 0, 0, w, h)
     }
 
-    private fun applySharpenKernel(bitmap: Bitmap, amount: Float) {
-        val strength = amount * 0.85f
-        if (strength <= 0.01f) return
+    /**
+     * Combines fine 1px edge sharpening with 2px local clarity micro-contrast
+     * so fine text, eyes, and textures survive WhatsApp JPEG recompression.
+     */
+    private fun applyProHdSharpenAndClarity(bitmap: Bitmap, amount: Float) {
+        val fineStrength = (amount * 1.45f).coerceIn(0f, 1.45f)
+        val clarityStrength = (amount * 0.38f).coerceIn(0f, 0.38f)
+        if (fineStrength <= 0.01f) return
 
         val w = bitmap.width
         val h = bitmap.height
@@ -376,42 +390,49 @@ object PhotoOptimizerEngine {
         val dst = IntArray(w * h)
         bitmap.getPixels(src, 0, w, 0, 0, w, h)
 
-        val centerWeight = 1f + 4f * strength
-        val neighborWeight = -strength
-
         for (y in 0 until h) {
-            val yUp = max(0, y - 1) * w
+            val yUp1 = max(0, y - 1) * w
+            val yUp2 = max(0, y - 2) * w
             val yMid = y * w
-            val yDown = min(h - 1, y + 1) * w
+            val yDn1 = min(h - 1, y + 1) * w
+            val yDn2 = min(h - 1, y + 2) * w
 
             for (x in 0 until w) {
-                val xLeft = max(0, x - 1)
-                val xRight = min(w - 1, x + 1)
+                val xL1 = max(0, x - 1)
+                val xL2 = max(0, x - 2)
+                val xR1 = min(w - 1, x + 1)
+                val xR2 = min(w - 1, x + 2)
 
                 val c = src[yMid + x]
-                val up = src[yUp + x]
-                val down = src[yDown + x]
-                val left = src[yMid + xLeft]
-                val right = src[yMid + xRight]
+                val u1 = src[yUp1 + x]
+                val d1 = src[yDn1 + x]
+                val l1 = src[yMid + xL1]
+                val r1 = src[yMid + xR1]
+
+                val u2 = src[yUp2 + xL2]
+                val d2 = src[yDn2 + xR2]
+                val l2 = src[yUp2 + xR2]
+                val r2 = src[yDn2 + xL2]
 
                 val a = c and 0xFF000000.toInt()
 
-                val r = (((c ushr 16) and 0xFF) * centerWeight +
-                    (((up ushr 16) and 0xFF) + ((down ushr 16) and 0xFF) +
-                        ((left ushr 16) and 0xFF) + ((right ushr 16) and 0xFF)) * neighborWeight)
-                    .roundToInt().coerceIn(0, 255)
+                val cr = (c ushr 16) and 0xFF
+                val cg = (c ushr 8) and 0xFF
+                val cb = c and 0xFF
 
-                val g = (((c ushr 8) and 0xFF) * centerWeight +
-                    (((up ushr 8) and 0xFF) + ((down ushr 8) and 0xFF) +
-                        ((left ushr 8) and 0xFF) + ((right ushr 8) and 0xFF)) * neighborWeight)
-                    .roundToInt().coerceIn(0, 255)
+                val blur1R = (((u1 ushr 16) and 0xFF) + ((d1 ushr 16) and 0xFF) + ((l1 ushr 16) and 0xFF) + ((r1 ushr 16) and 0xFF)) * 0.25f
+                val blur1G = (((u1 ushr 8) and 0xFF) + ((d1 ushr 8) and 0xFF) + ((l1 ushr 8) and 0xFF) + ((r1 ushr 8) and 0xFF)) * 0.25f
+                val blur1B = ((u1 and 0xFF) + (d1 and 0xFF) + (l1 and 0xFF) + (r1 and 0xFF)) * 0.25f
 
-                val b = ((c and 0xFF) * centerWeight +
-                    ((up and 0xFF) + (down and 0xFF) +
-                        (left and 0xFF) + (right and 0xFF)) * neighborWeight)
-                    .roundToInt().coerceIn(0, 255)
+                val blur2R = (((u2 ushr 16) and 0xFF) + ((d2 ushr 16) and 0xFF) + ((l2 ushr 16) and 0xFF) + ((r2 ushr 16) and 0xFF)) * 0.25f
+                val blur2G = (((u2 ushr 8) and 0xFF) + ((d2 ushr 8) and 0xFF) + ((l2 ushr 8) and 0xFF) + ((r2 ushr 8) and 0xFF)) * 0.25f
+                val blur2B = ((u2 and 0xFF) + (d2 and 0xFF) + (l2 and 0xFF) + (r2 and 0xFF)) * 0.25f
 
-                dst[yMid + x] = a or (r shl 16) or (g shl 8) or b
+                val outR = (cr + (cr - blur1R) * fineStrength + (cr - blur2R) * clarityStrength).roundToInt().coerceIn(0, 255)
+                val outG = (cg + (cg - blur1G) * fineStrength + (cg - blur2G) * clarityStrength).roundToInt().coerceIn(0, 255)
+                val outB = (cb + (cb - blur1B) * fineStrength + (cb - blur2B) * clarityStrength).roundToInt().coerceIn(0, 255)
+
+                dst[yMid + x] = a or (outR shl 16) or (outG shl 8) or outB
             }
         }
 

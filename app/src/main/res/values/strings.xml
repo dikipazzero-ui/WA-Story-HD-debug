@@ -30,10 +30,10 @@
     <string name="stat_before">Sebelum (Asli)</string>
     <string name="stat_after">Sesudah (Siap WA)</string>
     <string name="stat_safe">Aman Kompresi WA</string>
-    <string name="stat_large">File Besar (&gt;1.8MB)</string>
+    <string name="stat_large">File Besar (&gt;1.25MB)</string>
 
-    <string name="preset_title">Preset "WA Anti-Blur"</string>
-    <string name="preset_desc" formatted="false">Setelan otomatis Sharpen +20%, Contrast +5% &amp; 1080p.</string>
+    <string name="preset_title">Preset "WA Anti-Blur HD"</string>
+    <string name="preset_desc" formatted="false">Setelan optimal Sharpen +40%, Contrast +8%, Clarity &amp; 1080p.</string>
     <string name="preset_apply">Terapkan</string>
 
     <string name="section_resolution">1. Target Resolusi Cerdas</string>
@@ -41,7 +41,7 @@
     <string name="section_filters">3. Penajaman &amp; Warna</string>
     <string name="section_quality">4. Kualitas JPEG &amp; Batas Aman WA</string>
     <string name="reset_filters">Reset Filter</string>
-    <string name="smart_cap_label">Kunci ukuran file &lt; 1.8 MB (Cegah kompresi paksa WA)</string>
+    <string name="smart_cap_label">Kunci ukuran file &lt; 1.25 MB (Cegah kompresi paksa WA)</string>
     <string name="save_photo_cta">Simpan Foto HD ke Galeri</string>
     <string name="share_cta">Bagikan ke WA</string>
 

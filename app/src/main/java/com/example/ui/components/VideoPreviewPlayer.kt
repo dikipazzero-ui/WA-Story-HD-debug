@@ -25,6 +25,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.example.data.VideoOptimizerEngine
+import kotlinx.coroutines.delay
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -39,19 +40,35 @@ fun VideoPreviewPlayer(
 
     val exoPlayer = remember(videoUri) {
         ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(videoUri))
             repeatMode = Player.REPEAT_MODE_ONE
+            setVideoEffects(
+                VideoOptimizerEngine.buildPreviewEffects(
+                    hdSharpenPercent = hdSharpenPercent,
+                    brightnessPercent = brightnessPercent,
+                    contrastPercent = contrastPercent
+                )
+            )
+            setMediaItem(MediaItem.fromUri(videoUri))
             prepare()
         }
     }
 
+    // Re-prepare cleanly when shader/color settings change so ExoPlayer's VideoFrameProcessor updates immediately
     LaunchedEffect(videoUri, hdSharpenPercent, brightnessPercent, contrastPercent) {
+        delay(140)
+        val resumePosition = exoPlayer.currentPosition.coerceAtLeast(0L)
+        val wasPlaying = exoPlayer.playWhenReady
         val effects = VideoOptimizerEngine.buildPreviewEffects(
             hdSharpenPercent = hdSharpenPercent,
             brightnessPercent = brightnessPercent,
             contrastPercent = contrastPercent
         )
+        exoPlayer.stop()
         exoPlayer.setVideoEffects(effects)
+        exoPlayer.setMediaItem(MediaItem.fromUri(videoUri))
+        exoPlayer.seekTo(resumePosition)
+        exoPlayer.playWhenReady = wasPlaying
+        exoPlayer.prepare()
     }
 
     DisposableEffect(exoPlayer) {
@@ -72,6 +89,7 @@ fun VideoPreviewPlayer(
                 PlayerView(ctx).apply {
                     player = exoPlayer
                     useController = true
+                    setKeepContentOnPlayerReset(true)
                     layoutParams = FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT

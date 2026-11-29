@@ -17,7 +17,7 @@ import java.util.concurrent.Executor
 @OptIn(UnstableApi::class)
 class StoryVideoGlEffect(
     private val interpolateTo60Fps: Boolean,
-    private val sharpenAmount: Float // 0f .. 0.6f
+    private val sharpenAmount: Float // 0f .. 0.7f
 ) : GlEffect {
 
     override fun toGlShaderProgram(
@@ -91,8 +91,7 @@ private class StoryVideoGlShaderProgram(
             val w = configuredWidth
             val h = configuredHeight
 
-            // 1. If 60fps interpolation is enabled and we have a previous frame with >=22ms gap (< ~45fps),
-            //    render an intermediate motion-adaptive blended frame at the midpoint timestamp.
+            // 1. Emit motion-compensated interpolated midpoint frame for <= ~45fps sources
             if (interpolateTo60Fps && hasPrevFrame) {
                 val deltaUs = presentationTimeUs - prevPresentationTimeUs
                 if (deltaUs in 22_000L..250_000L) {
@@ -115,7 +114,7 @@ private class StoryVideoGlShaderProgram(
                 }
             }
 
-            // 2. Render current frame (with HD sharpen if configured)
+            // 2. Render current frame with Pro HD dual-radius sharpen + clarity + subtle vibrance
             val currOutTex = availableOutputTextures.pollFirst()
             if (currOutTex != null) {
                 renderFrame(
@@ -131,7 +130,7 @@ private class StoryVideoGlShaderProgram(
                 outputListener.onOutputFrameAvailable(currOutTex, presentationTimeUs)
             }
 
-            // 3. Save unmodified copy of current input frame for next midpoint interpolation
+            // 3. Keep clean unmodified copy of current frame for next midpoint interpolation
             if (interpolateTo60Fps) {
                 val prevTex = prevFrameTexture
                 if (prevTex != null) {
@@ -296,36 +295,85 @@ private class StoryVideoGlShaderProgram(
             uniform vec2 uTexelSize;
             varying vec2 vTexSamplingCoord;
 
-            vec3 sampleBlended(vec2 uv) {
+            vec3 sampleInterpolated(vec2 uv) {
                 vec3 curr = texture2D(uCurrTex, uv).rgb;
                 if (uBlendWeight <= 0.001) {
                     return curr;
                 }
                 vec3 prev = texture2D(uPrevTex, uv).rgb;
+                float bestDiff = length(curr - prev);
+                vec2 bestOffset = vec2(0.0);
 
-                // Adaptive motion-weighted blend: smooth on pans/slow motion,
-                // avoids harsh ghosting on sudden high-delta jumps.
-                float diff = length(curr - prev) / 1.73205;
-                float adaptiveWeight = uBlendWeight * mix(1.0, 0.72, smoothstep(0.18, 0.65, diff));
-                return mix(curr, prev, adaptiveWeight);
+                // 4-direction micro motion search (+/- 2.5 texels) to align moving edges
+                vec2 stepX = vec2(uTexelSize.x * 2.5, 0.0);
+                vec2 stepY = vec2(0.0, uTexelSize.y * 2.5);
+
+                vec3 cR = texture2D(uCurrTex, uv + stepX).rgb;
+                vec3 pR = texture2D(uPrevTex, uv - stepX).rgb;
+                float dR = length(cR - pR);
+                if (dR < bestDiff) { bestDiff = dR; bestOffset = stepX; }
+
+                vec3 cL = texture2D(uCurrTex, uv - stepX).rgb;
+                vec3 pL = texture2D(uPrevTex, uv + stepX).rgb;
+                float dL = length(cL - pL);
+                if (dL < bestDiff) { bestDiff = dL; bestOffset = -stepX; }
+
+                vec3 cU = texture2D(uCurrTex, uv + stepY).rgb;
+                vec3 pU = texture2D(uPrevTex, uv - stepY).rgb;
+                float dU = length(cU - pU);
+                if (dU < bestDiff) { bestDiff = dU; bestOffset = stepY; }
+
+                vec3 cD = texture2D(uCurrTex, uv - stepY).rgb;
+                vec3 pD = texture2D(uPrevTex, uv + stepY).rgb;
+                float dD = length(cD - pD);
+                if (dD < bestDiff) { bestDiff = dD; bestOffset = -stepY; }
+
+                vec3 alignedCurr = texture2D(uCurrTex, uv + bestOffset * 0.5).rgb;
+                vec3 alignedPrev = texture2D(uPrevTex, uv - bestOffset * 0.5).rgb;
+
+                float normDiff = bestDiff / 1.73205;
+                float w = uBlendWeight * mix(1.0, 0.65, smoothstep(0.15, 0.55, normDiff));
+                return mix(alignedCurr, alignedPrev, w);
+            }
+
+            vec3 applyVibrance(vec3 col, float vibrance) {
+                float maxC = max(col.r, max(col.g, col.b));
+                float minC = min(col.r, min(col.g, col.b));
+                float sat = maxC - minC;
+                float lum = dot(col, vec3(0.299, 0.587, 0.114));
+                float boost = vibrance * (1.0 - sat);
+                return clamp(mix(vec3(lum), col, 1.0 + boost), 0.0, 1.0);
             }
 
             void main() {
-                vec3 center = sampleBlended(vTexSamplingCoord);
+                vec3 center = sampleInterpolated(vTexSamplingCoord);
                 if (uSharpen <= 0.005) {
                     gl_FragColor = vec4(center, 1.0);
                     return;
                 }
 
-                vec3 up = sampleBlended(vTexSamplingCoord + vec2(0.0, uTexelSize.y));
-                vec3 down = sampleBlended(vTexSamplingCoord - vec2(0.0, uTexelSize.y));
-                vec3 left = sampleBlended(vTexSamplingCoord - vec2(uTexelSize.x, 0.0));
-                vec3 right = sampleBlended(vTexSamplingCoord + vec2(uTexelSize.x, 0.0));
+                // Dual-radius unsharp mask: 1px fine edge sharpen + 2.5px local clarity
+                vec3 u1 = sampleInterpolated(vTexSamplingCoord + vec2(0.0, uTexelSize.y));
+                vec3 d1 = sampleInterpolated(vTexSamplingCoord - vec2(0.0, uTexelSize.y));
+                vec3 l1 = sampleInterpolated(vTexSamplingCoord - vec2(uTexelSize.x, 0.0));
+                vec3 r1 = sampleInterpolated(vTexSamplingCoord + vec2(uTexelSize.x, 0.0));
+                vec3 blurFine = (u1 + d1 + l1 + r1) * 0.25;
 
-                vec3 blur = (up + down + left + right) * 0.25;
-                vec3 detail = center - blur;
-                vec3 sharpened = clamp(center + detail * (uSharpen * 1.4), 0.0, 1.0);
-                gl_FragColor = vec4(sharpened, 1.0);
+                vec2 diag = uTexelSize * 2.5;
+                vec3 w1 = sampleInterpolated(vTexSamplingCoord + vec2(diag.x, diag.y));
+                vec3 w2 = sampleInterpolated(vTexSamplingCoord + vec2(-diag.x, diag.y));
+                vec3 w3 = sampleInterpolated(vTexSamplingCoord + vec2(diag.x, -diag.y));
+                vec3 w4 = sampleInterpolated(vTexSamplingCoord + vec2(-diag.x, -diag.y));
+                vec3 blurWide = (w1 + w2 + w3 + w4) * 0.25;
+
+                vec3 fineDetail = center - blurFine;
+                vec3 wideClarity = center - blurWide;
+
+                vec3 enhanced = center + fineDetail * (uSharpen * 2.4) + wideClarity * (uSharpen * 0.65);
+                enhanced = clamp(enhanced, 0.0, 1.0);
+                enhanced = applyVibrance(enhanced, uSharpen * 0.28);
+
+                gl_FragColor = vec4(enhanced, 1.0);
             }
         """
     }

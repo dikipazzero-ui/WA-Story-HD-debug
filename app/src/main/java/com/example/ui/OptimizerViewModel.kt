@@ -111,14 +111,14 @@ class OptimizerViewModel(application: Application) : AndroidViewModel(applicatio
             PhotoConfig(
                 resolutionTarget = PhotoResolutionTarget.P1080,
                 aspectTarget = it.aspectTarget,
-                sharpen = 20,
-                contrast = 5,
-                saturation = 5,
+                sharpen = 40,
+                contrast = 8,
+                saturation = 8,
                 quality = 92,
                 smartCap = true
             )
         }
-        emitToast("Preset \"WA Anti-Blur\" diterapkan!")
+        emitToast("Preset \"WA Anti-Blur HD\" diterapkan!")
     }
 
     fun resetPhotoFilters() {
@@ -393,6 +393,42 @@ class OptimizerViewModel(application: Application) : AndroidViewModel(applicatio
                 is SaveResult.Error -> {
                     emitToast(res.message, isError = true)
                 }
+            }
+        }
+    }
+
+    fun saveAllVideoParts() {
+        val parts = _uiState.value.video.parts
+        if (parts.isEmpty()) return
+        viewModelScope.launch {
+            var savedCount = 0
+            for (part in parts) {
+                when (val res = MediaStorageHelper.saveVideoToGallery(getApplication(), part.file, part.fileName)) {
+                    is SaveResult.SavedToGallery -> {
+                        savedCount++
+                        _uiState.update { state ->
+                            state.copy(
+                                video = state.video.copy(
+                                    parts = state.video.parts.map {
+                                        if (it.partNumber == part.partNumber) it.copy(savedToGallery = true) else it
+                                    }
+                                )
+                            )
+                        }
+                    }
+                    is SaveResult.NeedsSafCreateDocument -> {
+                        pendingSafFile = res.file
+                        _events.tryEmit(UiEvent.LaunchSafSave(res.file, res.mimeType, res.suggestedName))
+                        return@launch
+                    }
+                    is SaveResult.Error -> {
+                        emitToast(res.message, isError = true)
+                        return@launch
+                    }
+                }
+            }
+            if (savedCount > 0) {
+                emitToast("$savedCount bagian video HD tersimpan ke Galeri (Movies/WA Story HD)!")
             }
         }
     }

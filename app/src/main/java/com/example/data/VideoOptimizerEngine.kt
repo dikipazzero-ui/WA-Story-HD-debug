@@ -1,8 +1,11 @@
 package com.example.data
 
 import android.content.Context
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
 import androidx.annotation.OptIn
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
@@ -21,6 +24,7 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import com.example.model.VideoConfig
+import com.example.model.VideoFpsMode
 import com.example.model.VideoMeta
 import com.example.model.VideoPartResult
 import kotlinx.coroutines.Dispatchers
@@ -61,21 +65,65 @@ object VideoOptimizerEngine {
                 0.0
             }
 
+            var fps = extractFrameRateFromExtractor(context, uri)
+            if (fps <= 0f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && durationSec > 0.0) {
+                val frameCount = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toLongOrNull() ?: 0L
+                if (frameCount > 0L) {
+                    fps = (frameCount / durationSec).toFloat()
+                }
+            }
+
             VideoMeta(
                 width = width,
                 height = height,
                 durationMs = durationMs,
                 sizeBytes = sizeBytes,
-                bitrateMbps = bitrateMbps
+                bitrateMbps = bitrateMbps,
+                fps = fps
             )
         } finally {
             runCatching { retriever.release() }
         }
     }
 
+    private fun extractFrameRateFromExtractor(context: Context, uri: Uri): Float {
+        val extractor = MediaExtractor()
+        return try {
+            extractor.setDataSource(context, uri, null)
+            for (i in 0 until extractor.trackCount) {
+                val format = extractor.getTrackFormat(i)
+                val mime = format.getString(MediaFormat.KEY_MIME).orEmpty()
+                if (mime.startsWith("video/") && format.containsKey(MediaFormat.KEY_FRAME_RATE)) {
+                    val value = runCatching { format.getFloat(MediaFormat.KEY_FRAME_RATE) }
+                        .getOrElse {
+                            runCatching { format.getInteger(MediaFormat.KEY_FRAME_RATE).toFloat() }.getOrDefault(0f)
+                        }
+                    if (value > 0f) return value
+                }
+            }
+            0f
+        } catch (_: Exception) {
+            0f
+        } finally {
+            runCatching { extractor.release() }
+        }
+    }
+
     @OptIn(UnstableApi::class)
-    fun buildPreviewEffects(brightnessPercent: Int, contrastPercent: Int): List<Effect> {
+    fun buildPreviewEffects(
+        hdSharpenPercent: Int,
+        brightnessPercent: Int,
+        contrastPercent: Int
+    ): List<Effect> {
         val effects = mutableListOf<Effect>()
+        if (hdSharpenPercent > 0) {
+            effects.add(
+                StoryVideoGlEffect(
+                    interpolateTo60Fps = false,
+                    sharpenAmount = (hdSharpenPercent / 100f).coerceIn(0f, 0.6f)
+                )
+            )
+        }
         if (brightnessPercent != 0) {
             effects.add(Brightness((brightnessPercent / 100f).coerceIn(-0.9f, 0.9f)))
         }
@@ -108,24 +156,45 @@ object VideoOptimizerEngine {
             mkdirs()
         }
 
+        val is60Fps = config.fpsMode == VideoFpsMode.SMOOTH_60
         val shortSide = min(meta.width, meta.height)
         val targetShortSide = config.qualityPreset.shortSidePx
+        val targetBitrate = if (is60Fps) {
+            config.qualityPreset.bitrateBps60
+        } else {
+            config.qualityPreset.bitrateBps30
+        }
+
         val videoEffects = buildList<Effect> {
             if (shortSide > targetShortSide && targetShortSide > 0) {
                 add(Presentation.createForShortSide(targetShortSide))
             }
-            addAll(buildPreviewEffects(config.brightness, config.contrast))
+            if (is60Fps || config.hdSharpen > 0) {
+                add(
+                    StoryVideoGlEffect(
+                        interpolateTo60Fps = is60Fps,
+                        sharpenAmount = (config.hdSharpen / 100f).coerceIn(0f, 0.6f)
+                    )
+                )
+            }
+            if (config.brightness != 0) {
+                add(Brightness((config.brightness / 100f).coerceIn(-0.9f, 0.9f)))
+            }
+            if (config.contrast != 0) {
+                add(Contrast((config.contrast / 100f).coerceIn(-0.9f, 0.9f)))
+            }
         }
 
         val encoderFactory = DefaultEncoderFactory.Builder(context)
             .setRequestedVideoEncoderSettings(
                 VideoEncoderSettings.Builder()
-                    .setBitrate(config.qualityPreset.bitrateBps)
+                    .setBitrate(targetBitrate)
                     .build()
             )
             .build()
 
         val cleanBaseName = baseName.replace(Regex("[^A-Za-z0-9_\\-]"), "_").ifBlank { "StoryVideo" }
+        val fpsTag = if (is60Fps) "_60fps" else ""
 
         for (partIdx in 0 until totalParts) {
             val startMs = partIdx * splitMs
@@ -134,9 +203,9 @@ object VideoOptimizerEngine {
 
             val partNumber = partIdx + 1
             val fileName = if (totalParts > 1) {
-                "${cleanBaseName}_WA_HD_Part${partNumber}.mp4"
+                "${cleanBaseName}_WA_HD${fpsTag}_Part${partNumber}.mp4"
             } else {
-                "${cleanBaseName}_WA_HD.mp4"
+                "${cleanBaseName}_WA_HD${fpsTag}.mp4"
             }
             val outputFile = File(outDir, fileName)
             if (outputFile.exists()) outputFile.delete()

@@ -33,7 +33,7 @@
     <string name="stat_large">File Besar (&gt;1.8MB)</string>
 
     <string name="preset_title">Preset "WA Anti-Blur"</string>
-    <string name="preset_desc">Setelan otomatis Sharpen +20%, Contrast +5% &amp; 1080p.</string>
+    <string name="preset_desc" formatted="false">Setelan otomatis Sharpen +20%, Contrast +5% &amp; 1080p.</string>
     <string name="preset_apply">Terapkan</string>
 
     <string name="section_resolution">1. Target Resolusi Cerdas</string>
@@ -49,7 +49,8 @@
     <string name="video_settings_desc">Optimalkan bitrate &amp; potong otomatis agar tidak pecah saat diunggah ke Story WA.</string>
     <string name="video_split_section">1. Mode Pemotongan (Auto-Split)</string>
     <string name="video_quality_section">2. Target Resolusi &amp; Bitrate Aman</string>
-    <string name="video_visual_section">3. Penyesuaian Visual Video</string>
+    <string name="video_fps_section">3. Smooth 60 FPS &amp; Ketajaman HD</string>
+    <string name="video_visual_section">4. Penyesuaian Visual Video</string>
     <string name="process_video_cta">Proses &amp; Potong Video HD</string>
     <string name="cancel_video_cta">Batalkan Proses</string>
     <string name="video_results_title">Hasil Video HD Siap Simpan</string>

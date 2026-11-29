@@ -69,12 +69,21 @@ enum class VideoSplitMode(
 
 enum class VideoQualityPreset(
     val shortSidePx: Int,
-    val bitrateBps: Int,
+    val bitrateBps30: Int,
+    val bitrateBps60: Int,
     val title: String,
     val subtitle: String
 ) {
-    HD_720P(720, 2_800_000, "720p HD (2.8 Mbps)", "Paling stabil & cepat"),
-    FHD_1080P(1080, 3_500_000, "1080p FHD (3.5 Mbps)", "Ketajaman maksimal")
+    HD_720P(720, 2_800_000, 4_200_000, "720p HD", "Stabil & cepat"),
+    FHD_1080P(1080, 3_500_000, 5_500_000, "1080p FHD", "Ketajaman maksimal")
+}
+
+enum class VideoFpsMode(
+    val title: String,
+    val subtitle: String
+) {
+    ORIGINAL("Asli", "Sesuai video"),
+    SMOOTH_60("60 FPS Smooth", "Interpolasi gerak")
 }
 
 data class VideoMeta(
@@ -82,12 +91,15 @@ data class VideoMeta(
     val height: Int = 0,
     val durationMs: Long = 0L,
     val sizeBytes: Long = 0L,
-    val bitrateMbps: Double = 0.0
+    val bitrateMbps: Double = 0.0,
+    val fps: Float = 0f
 )
 
 data class VideoConfig(
     val splitMode: VideoSplitMode = VideoSplitMode.SEC_30,
     val qualityPreset: VideoQualityPreset = VideoQualityPreset.HD_720P,
+    val fpsMode: VideoFpsMode = VideoFpsMode.SMOOTH_60,
+    val hdSharpen: Int = 20,  // 0..60
     val brightness: Int = 3,  // -15..25
     val contrast: Int = 8     // -10..30
 )

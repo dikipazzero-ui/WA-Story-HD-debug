@@ -138,6 +138,8 @@ fun OptimizerScreen(
                     state = uiState.video,
                     onSelectSplitMode = viewModel::setVideoSplitMode,
                     onSelectQualityPreset = viewModel::setVideoQualityPreset,
+                    onSelectFpsMode = viewModel::setVideoFpsMode,
+                    onHdSharpenChange = viewModel::setVideoHdSharpen,
                     onBrightnessChange = viewModel::setVideoBrightness,
                     onContrastChange = viewModel::setVideoContrast,
                     onProcessClick = viewModel::startVideoProcessing,

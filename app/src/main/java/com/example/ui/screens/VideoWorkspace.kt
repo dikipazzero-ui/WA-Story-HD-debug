@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.MediaStorageHelper
+import com.example.model.VideoFpsMode
 import com.example.model.VideoPartResult
 import com.example.model.VideoQualityPreset
 import com.example.model.VideoSessionState
@@ -79,6 +81,8 @@ fun VideoWorkspace(
     state: VideoSessionState,
     onSelectSplitMode: (VideoSplitMode) -> Unit,
     onSelectQualityPreset: (VideoQualityPreset) -> Unit,
+    onSelectFpsMode: (VideoFpsMode) -> Unit,
+    onHdSharpenChange: (Int) -> Unit,
     onBrightnessChange: (Int) -> Unit,
     onContrastChange: (Int) -> Unit,
     onProcessClick: () -> Unit,
@@ -111,6 +115,8 @@ fun VideoWorkspace(
                     state = state,
                     onSelectSplitMode = onSelectSplitMode,
                     onSelectQualityPreset = onSelectQualityPreset,
+                    onSelectFpsMode = onSelectFpsMode,
+                    onHdSharpenChange = onHdSharpenChange,
                     onBrightnessChange = onBrightnessChange,
                     onContrastChange = onContrastChange,
                     onProcessClick = onProcessClick,
@@ -133,6 +139,8 @@ fun VideoWorkspace(
                     state = state,
                     onSelectSplitMode = onSelectSplitMode,
                     onSelectQualityPreset = onSelectQualityPreset,
+                    onSelectFpsMode = onSelectFpsMode,
+                    onHdSharpenChange = onHdSharpenChange,
                     onBrightnessChange = onBrightnessChange,
                     onContrastChange = onContrastChange,
                     onProcessClick = onProcessClick,
@@ -225,10 +233,11 @@ private fun VideoPreviewPane(
                 }
             }
 
-            // Video Preview
+            // Video Preview with live HD Sharpen + Brightness + Contrast
             if (state.sourceUri != null) {
                 VideoPreviewPlayer(
                     videoUri = state.sourceUri,
+                    hdSharpenPercent = state.config.hdSharpen,
                     brightnessPercent = state.config.brightness,
                     contrastPercent = state.config.contrast
                 )
@@ -238,6 +247,13 @@ private fun VideoPreviewPane(
 
             // 4-metric Metadata Grid
             val meta = state.meta
+            val fpsText = if (meta.fps > 0f) "${meta.fps.roundToInt()} fps" else ""
+            val resValue = if (meta.width > 0) {
+                if (fpsText.isNotEmpty()) "${meta.width}×${meta.height} • $fpsText" else "${meta.width}×${meta.height}"
+            } else {
+                "-"
+            }
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -250,8 +266,8 @@ private fun VideoPreviewPane(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     VideoStatTile(
-                        label = "Resolusi Asli",
-                        value = if (meta.width > 0) "${meta.width}×${meta.height}" else "-",
+                        label = "Resolusi & FPS Asli",
+                        value = resValue,
                         valueColor = Color.White,
                         modifier = Modifier.weight(1f)
                     )
@@ -289,7 +305,10 @@ private fun VideoPreviewPane(
                 }
                 if (meta.bitrateMbps > 5.0 || max(meta.width, meta.height) > 1920) {
                     val brStr = String.format(Locale.US, "%.2f Mbps", meta.bitrateMbps)
-                    add("Bitrate/resolusi sangat tinggi ($brStr). Tanpa optimasi, server WA akan mengompresnya secara paksa hingga pecah.")
+                    add("Bitrate/resolusi tinggi ($brStr) berisiko dikompres paksa oleh server WA hingga pecah.")
+                }
+                if (meta.fps in 1f..45f) {
+                    add("Video terdeteksi ${meta.fps.roundToInt()} fps; aktifkan Smooth 60 FPS untuk gerakan lebih halus.")
                 }
             }
 
@@ -312,7 +331,7 @@ private fun VideoPreviewPane(
                     text = if (isWarning) {
                         warnings.joinToString(" ")
                     } else {
-                        "Video sudah memiliki durasi & ukuran yang cukup ideal. Anda tetap bisa menerapkan peningkatan ketajaman visual."
+                        "Video sudah memiliki durasi & kualitas ideal. Ketajaman HD dan penyesuaian visual siap diterapkan."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (isWarning) WaAmberText else WaGreen
@@ -359,6 +378,8 @@ private fun VideoControlsPane(
     state: VideoSessionState,
     onSelectSplitMode: (VideoSplitMode) -> Unit,
     onSelectQualityPreset: (VideoQualityPreset) -> Unit,
+    onSelectFpsMode: (VideoFpsMode) -> Unit,
+    onHdSharpenChange: (Int) -> Unit,
     onBrightnessChange: (Int) -> Unit,
     onContrastChange: (Int) -> Unit,
     onProcessClick: () -> Unit,
@@ -367,6 +388,8 @@ private fun VideoControlsPane(
     onSharePartClick: (VideoPartResult) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val is60Fps = state.config.fpsMode == VideoFpsMode.SMOOTH_60
+
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -456,6 +479,8 @@ private fun VideoControlsPane(
                 ) {
                     VideoQualityPreset.entries.forEach { preset ->
                         val selected = state.config.qualityPreset == preset
+                        val mbps = if (is60Fps) preset.bitrateBps60 / 1_000_000.0 else preset.bitrateBps30 / 1_000_000.0
+                        val headerText = String.format(Locale.US, "%s (%.1f Mbps)", preset.title, mbps)
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
@@ -469,7 +494,7 @@ private fun VideoControlsPane(
                         ) {
                             Column(modifier = Modifier.padding(11.dp)) {
                                 Text(
-                                    text = preset.title,
+                                    text = headerText,
                                     color = if (selected) WaGreen else WaText,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp
@@ -488,7 +513,64 @@ private fun VideoControlsPane(
 
             HorizontalDivider(color = WaBorder.copy(alpha = 0.7f))
 
-            // 3. Penyesuaian Visual Video
+            // 3. Smooth 60 FPS & Ketajaman HD
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Speed,
+                        contentDescription = null,
+                        tint = WaGreen,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.video_fps_section).uppercase(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = WaMuted
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    VideoFpsMode.entries.forEach { mode ->
+                        SelectableOptionTile(
+                            title = mode.title,
+                            subtitle = mode.subtitle,
+                            selected = state.config.fpsMode == mode,
+                            onClick = { onSelectFpsMode(mode) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("fps_${mode.name.lowercase()}")
+                        )
+                    }
+                }
+
+                if (is60Fps) {
+                    Text(
+                        text = "Menyisipkan frame antar-gerakan (OpenGL Motion Blend) agar video 30fps menjadi 60fps yang lebih halus.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = WaGreen.copy(alpha = 0.9f),
+                        fontSize = 11.sp
+                    )
+                }
+
+                LabeledSlider(
+                    label = "Ketajaman HD (Anti-Blur)",
+                    valueText = "+${state.config.hdSharpen}%",
+                    value = state.config.hdSharpen.toFloat(),
+                    valueRange = 0f..60f,
+                    onValueChange = { onHdSharpenChange(it.roundToInt()) },
+                    testTag = "slider_vid_sharpen"
+                )
+            }
+
+            HorizontalDivider(color = WaBorder.copy(alpha = 0.7f))
+
+            // 4. Penyesuaian Visual Video
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = stringResource(R.string.video_visual_section).uppercase(),
@@ -599,7 +681,11 @@ private fun VideoControlsPane(
                                     .clip(RoundedCornerShape(99.dp))
                             )
                             Text(
-                                text = "Hardware encoding H.264/AAC berjalan di perangkat Anda.",
+                                text = if (is60Fps) {
+                                    "Hardware encoding H.264 + OpenGL Smooth 60 FPS berjalan di perangkat Anda."
+                                } else {
+                                    "Hardware encoding H.264/AAC berjalan di perangkat Anda."
+                                },
                                 color = WaMuted,
                                 fontSize = 11.sp
                             )

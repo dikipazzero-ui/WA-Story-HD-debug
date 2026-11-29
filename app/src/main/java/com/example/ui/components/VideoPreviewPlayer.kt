@@ -30,6 +30,7 @@ import com.example.data.VideoOptimizerEngine
 @Composable
 fun VideoPreviewPlayer(
     videoUri: Uri,
+    hdSharpenPercent: Int,
     brightnessPercent: Int,
     contrastPercent: Int,
     modifier: Modifier = Modifier
@@ -44,8 +45,12 @@ fun VideoPreviewPlayer(
         }
     }
 
-    LaunchedEffect(videoUri, brightnessPercent, contrastPercent) {
-        val effects = VideoOptimizerEngine.buildPreviewEffects(brightnessPercent, contrastPercent)
+    LaunchedEffect(videoUri, hdSharpenPercent, brightnessPercent, contrastPercent) {
+        val effects = VideoOptimizerEngine.buildPreviewEffects(
+            hdSharpenPercent = hdSharpenPercent,
+            brightnessPercent = brightnessPercent,
+            contrastPercent = contrastPercent
+        )
         exoPlayer.setVideoEffects(effects)
     }
 

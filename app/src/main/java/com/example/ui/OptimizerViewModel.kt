@@ -14,6 +14,7 @@ import com.example.model.PhotoAspectTarget
 import com.example.model.PhotoConfig
 import com.example.model.PhotoResolutionTarget
 import com.example.model.PhotoSessionState
+import com.example.model.VideoFpsMode
 import com.example.model.VideoPartResult
 import com.example.model.VideoQualityPreset
 import com.example.model.VideoSessionState
@@ -284,6 +285,14 @@ class OptimizerViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun setVideoQualityPreset(preset: VideoQualityPreset) {
         _uiState.update { it.copy(video = it.video.copy(config = it.video.config.copy(qualityPreset = preset))) }
+    }
+
+    fun setVideoFpsMode(mode: VideoFpsMode) {
+        _uiState.update { it.copy(video = it.video.copy(config = it.video.config.copy(fpsMode = mode))) }
+    }
+
+    fun setVideoHdSharpen(value: Int) {
+        _uiState.update { it.copy(video = it.video.copy(config = it.video.config.copy(hdSharpen = value))) }
     }
 
     fun setVideoBrightness(value: Int) {

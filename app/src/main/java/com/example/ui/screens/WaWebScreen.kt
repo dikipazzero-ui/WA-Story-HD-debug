@@ -5,9 +5,12 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -35,6 +38,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FitScreen
@@ -57,6 +61,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -87,15 +92,15 @@ import com.example.ui.theme.WaText
 
 private const val WA_WEB_URL = "https://web.whatsapp.com/"
 private const val DESKTOP_CHROME_UA =
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun WaWebScreen(
-    existingWebView: WebView?,
-    onWebViewCreated: (WebView) -> Unit,
+    isActive: Boolean,
     latestReadyMedia: ReadyUploadMedia?,
     onShowMessage: (String) -> Unit,
+    onRegisterWebView: (WebView?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -103,15 +108,16 @@ fun WaWebScreen(
     val currentOnShowMessage by rememberUpdatedState(onShowMessage)
 
     var loadProgress by remember { mutableIntStateOf(0) }
-    var isLoading by remember { mutableStateOf(existingWebView == null) }
-    var canGoBack by remember { mutableStateOf(existingWebView?.canGoBack() == true) }
+    var isLoading by remember { mutableStateOf(true) }
+    var canGoBack by remember { mutableStateOf(false) }
     var desktopFit by remember { mutableStateOf(true) }
     var showTipBanner by remember { mutableStateOf(true) }
+    var rendererGeneration by remember { mutableIntStateOf(0) }
 
     var pendingFileCallback by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     var pendingAllowMultiple by remember { mutableStateOf(false) }
     var showSourceDialog by remember { mutableStateOf(false) }
-    var activeWebView by remember { mutableStateOf(existingWebView) }
+    var activeWebView by remember { mutableStateOf<WebView?>(null) }
 
     val singlePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -142,7 +148,18 @@ fun WaWebScreen(
         }
     }
 
-    BackHandler(enabled = canGoBack) {
+    LaunchedEffect(isActive, activeWebView) {
+        val wv = activeWebView ?: return@LaunchedEffect
+        if (isActive) {
+            wv.onResume()
+            wv.resumeTimers()
+            wv.evaluateJavascript(buildDesktopViewportJs(desktopFit), null)
+            wv.requestLayout()
+            wv.invalidate()
+        }
+    }
+
+    BackHandler(enabled = isActive && canGoBack) {
         activeWebView?.goBack()
     }
 
@@ -213,7 +230,7 @@ fun WaWebScreen(
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        horizontalArrangement = Arrangement.spacedBy(0.dp)
                     ) {
                         IconButton(
                             onClick = {
@@ -221,18 +238,20 @@ fun WaWebScreen(
                                 desktopFit = nextFit
                                 activeWebView?.let { wv ->
                                     wv.settings.loadWithOverviewMode = nextFit
-                                    wv.setInitialScale(if (nextFit) 0 else 100)
+                                    wv.setInitialScale(if (nextFit) 0 else 75)
+                                    wv.evaluateJavascript(buildDesktopViewportJs(nextFit), null)
                                     if (nextFit) {
                                         repeat(6) { wv.zoomOut() }
                                     } else {
                                         wv.zoomIn()
                                     }
                                     currentOnShowMessage(
-                                        if (nextFit) "Tampilan muat layar aktif"
+                                        if (nextFit) "Tampilan desktop muat layar (1280px)"
                                         else "Mode zoom detail aktif (cubit untuk atur)"
                                     )
                                 }
                             },
+                            enabled = isActive,
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("wa_web_fit_toggle_button")
@@ -247,8 +266,12 @@ fun WaWebScreen(
 
                         IconButton(
                             onClick = {
-                                activeWebView?.reload()
+                                activeWebView?.let { wv ->
+                                    isLoading = true
+                                    wv.reload()
+                                }
                             },
+                            enabled = isActive,
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("wa_web_reload_button")
@@ -258,6 +281,30 @@ fun WaWebScreen(
                                 contentDescription = "Muat Ulang WA Web",
                                 tint = WaGreen,
                                 modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(WA_WEB_URL))
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                }.onFailure {
+                                    currentOnShowMessage("Tidak dapat membuka browser eksternal.")
+                                }
+                            },
+                            enabled = isActive,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("wa_web_open_browser_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                contentDescription = "Buka di Browser Eksternal",
+                                tint = WaMuted,
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                     }
@@ -298,7 +345,7 @@ fun WaWebScreen(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "Tautkan WA (QR/Nomor HP) -> buka tab Status -> tekan (+) untuk upload hasil Optimizer/Original tanpa kompresi.",
+                        text = "Tautkan WA -> tab Status -> tekan (+) untuk upload hasil HD. Geser/cubit jika layar perlu disesuaikan, atau tekan Muat Ulang.",
                         color = WaText,
                         fontSize = 11.sp,
                         lineHeight = 14.sp,
@@ -306,6 +353,7 @@ fun WaWebScreen(
                     )
                     IconButton(
                         onClick = { showTipBanner = false },
+                        enabled = isActive,
                         modifier = Modifier
                             .size(36.dp)
                             .testTag("wa_web_dismiss_tip_button")
@@ -322,108 +370,125 @@ fun WaWebScreen(
             HorizontalDivider(color = WaBorder)
         }
 
-        // Embedded Desktop WebView
+        // Embedded Desktop WebView (kept permanently attached to avoid GPU blank screen on tab switches)
         Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
         ) {
-            AndroidView(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("wa_web_webview"),
-                factory = { ctx ->
-                    val wv = existingWebView?.also { reused ->
-                        (reused.parent as? ViewGroup)?.removeView(reused)
-                    } ?: createConfiguredWaWebView(ctx).also { created ->
-                        onWebViewCreated(created)
-                    }
-
-                    wv.webViewClient = object : WebViewClient() {
-                        override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                            isLoading = true
-                            canGoBack = view?.canGoBack() == true
-                        }
-
-                        override fun onPageFinished(view: WebView?, url: String?) {
-                            isLoading = false
-                            loadProgress = 100
-                            canGoBack = view?.canGoBack() == true
-                            CookieManager.getInstance().flush()
-                        }
-
-                        override fun shouldOverrideUrlLoading(
-                            view: WebView?,
-                            request: WebResourceRequest?
-                        ): Boolean {
-                            val uri = request?.url ?: return false
-                            val host = uri.host.orEmpty().lowercase()
-                            if (host.endsWith("whatsapp.com") || host.endsWith("whatsapp.net")) {
-                                return false
-                            }
-                            if (uri.scheme == "http" || uri.scheme == "https") {
-                                runCatching {
-                                    ctx.startActivity(
-                                        Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    )
+            androidx.compose.runtime.key(rendererGeneration) {
+                AndroidView(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("wa_web_webview"),
+                    factory = { ctx ->
+                        createConfiguredWaWebView(ctx).apply {
+                            webViewClient = object : WebViewClient() {
+                                override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                                    isLoading = true
+                                    canGoBack = view?.canGoBack() == true
                                 }
-                                return true
+
+                                override fun onPageCommitVisible(view: WebView?, url: String?) {
+                                    view?.evaluateJavascript(buildDesktopViewportJs(desktopFit), null)
+                                }
+
+                                override fun onPageFinished(view: WebView?, url: String?) {
+                                    isLoading = false
+                                    loadProgress = 100
+                                    canGoBack = view?.canGoBack() == true
+                                    CookieManager.getInstance().flush()
+                                    view?.let { wv ->
+                                        val script = buildDesktopViewportJs(desktopFit)
+                                        wv.evaluateJavascript(script, null)
+                                        wv.postDelayed({ wv.evaluateJavascript(script, null) }, 1200L)
+                                    }
+                                }
+
+                                override fun onRenderProcessGone(
+                                    view: WebView?,
+                                    detail: RenderProcessGoneDetail?
+                                ): Boolean {
+                                    (view?.parent as? ViewGroup)?.removeView(view)
+                                    view?.destroy()
+                                    activeWebView = null
+                                    onRegisterWebView(null)
+                                    rendererGeneration++
+                                    currentOnShowMessage("Menyegarkan tampilan WA Web…")
+                                    return true
+                                }
+
+                                override fun shouldOverrideUrlLoading(
+                                    view: WebView?,
+                                    request: WebResourceRequest?
+                                ): Boolean {
+                                    val uri = request?.url ?: return false
+                                    val host = uri.host.orEmpty().lowercase()
+                                    if (host.endsWith("whatsapp.com") || host.endsWith("whatsapp.net")) {
+                                        return false
+                                    }
+                                    if (uri.scheme == "http" || uri.scheme == "https") {
+                                        runCatching {
+                                            ctx.startActivity(
+                                                Intent(Intent.ACTION_VIEW, uri)
+                                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            )
+                                        }
+                                        return true
+                                    }
+                                    return false
+                                }
                             }
-                            return false
-                        }
-                    }
 
-                    wv.webChromeClient = object : WebChromeClient() {
-                        override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                            loadProgress = newProgress
-                            if (newProgress >= 100) isLoading = false
-                        }
+                            webChromeClient = object : WebChromeClient() {
+                                override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                                    loadProgress = newProgress
+                                    if (newProgress >= 100) isLoading = false
+                                }
 
-                        override fun onPermissionRequest(request: PermissionRequest?) {
-                            request?.deny()
-                        }
+                                override fun onPermissionRequest(request: PermissionRequest?) {
+                                    request?.deny()
+                                }
 
-                        override fun onShowFileChooser(
-                            webView: WebView?,
-                            filePathCallback: ValueCallback<Array<Uri>>?,
-                            fileChooserParams: FileChooserParams?
-                        ): Boolean {
-                            if (filePathCallback == null) return false
+                                override fun onShowFileChooser(
+                                    webView: WebView?,
+                                    filePathCallback: ValueCallback<Array<Uri>>?,
+                                    fileChooserParams: FileChooserParams?
+                                ): Boolean {
+                                    if (filePathCallback == null) return false
 
-                            pendingFileCallback?.onReceiveValue(null)
-                            pendingFileCallback = filePathCallback
+                                    pendingFileCallback?.onReceiveValue(null)
+                                    pendingFileCallback = filePathCallback
 
-                            val allowMulti =
-                                fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE
-                            pendingAllowMultiple = allowMulti
+                                    val allowMulti =
+                                        fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE
+                                    pendingAllowMultiple = allowMulti
 
-                            val ready = currentReadyMedia?.takeIf { it.file.exists() }
-                            if (ready != null) {
-                                showSourceDialog = true
-                            } else {
-                                launchGalleryPicker(allowMulti)
+                                    val ready = currentReadyMedia?.takeIf { it.file.exists() }
+                                    if (ready != null) {
+                                        showSourceDialog = true
+                                    } else {
+                                        launchGalleryPicker(allowMulti)
+                                    }
+                                    return true
+                                }
                             }
-                            return true
+
+                            activeWebView = this
+                            onRegisterWebView(this)
+                            loadUrl(WA_WEB_URL)
                         }
+                    },
+                    update = { wv ->
+                        wv.visibility = if (isActive) View.VISIBLE else View.INVISIBLE
                     }
-
-                    if (wv.url.isNullOrBlank()) {
-                        wv.loadUrl(WA_WEB_URL)
-                    } else {
-                        isLoading = wv.progress < 100
-                        loadProgress = wv.progress
-                        canGoBack = wv.canGoBack()
-                    }
-
-                    activeWebView = wv
-                    wv
-                }
-            )
+                )
+            }
         }
     }
 
     val readyDialogMedia = latestReadyMedia?.takeIf { it.file.exists() }
-    if (showSourceDialog && readyDialogMedia != null) {
+    if (isActive && showSourceDialog && readyDialogMedia != null) {
         AlertDialog(
             onDismissRequest = {
                 showSourceDialog = false
@@ -559,19 +624,45 @@ fun WaWebScreen(
     }
 }
 
+private fun buildDesktopViewportJs(fitToScreen: Boolean): String {
+    val content = if (fitToScreen) {
+        "width=1280, minimum-scale=0.2, maximum-scale=4.0, user-scalable=yes"
+    } else {
+        "width=1024, initial-scale=0.75, minimum-scale=0.25, maximum-scale=4.0, user-scalable=yes"
+    }
+    return """
+        (function() {
+            try {
+                var meta = document.querySelector('meta[name="viewport"]');
+                if (!meta) {
+                    meta = document.createElement('meta');
+                    meta.name = 'viewport';
+                    (document.head || document.documentElement).appendChild(meta);
+                }
+                if (meta.getAttribute('content') !== '$content') {
+                    meta.setAttribute('content', '$content');
+                }
+            } catch (e) {}
+        })();
+    """.trimIndent()
+}
+
 @SuppressLint("SetJavaScriptEnabled")
 private fun createConfiguredWaWebView(context: Context): WebView {
     val cookieManager = CookieManager.getInstance()
     cookieManager.setAcceptCookie(true)
 
     return WebView(context).apply {
-        setBackgroundColor(android.graphics.Color.parseColor("#0B141A"))
+        setBackgroundColor(android.graphics.Color.parseColor("#111B21"))
+        setLayerType(View.LAYER_TYPE_HARDWARE, null)
         isFocusable = true
         isFocusableInTouchMode = true
 
         settings.apply {
             userAgentString = DESKTOP_CHROME_UA
             javaScriptEnabled = true
+            javaScriptCanOpenWindowsAutomatically = true
+            setSupportMultipleWindows(false)
             domStorageEnabled = true
             databaseEnabled = true
             allowFileAccess = true
@@ -579,11 +670,15 @@ private fun createConfiguredWaWebView(context: Context): WebView {
             mediaPlaybackRequiresUserGesture = false
             useWideViewPort = true
             loadWithOverviewMode = true
+            layoutAlgorithm = WebSettings.LayoutAlgorithm.NORMAL
             setSupportZoom(true)
             builtInZoomControls = true
             displayZoomControls = false
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
             cacheMode = WebSettings.LOAD_DEFAULT
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                safeBrowsingEnabled = true
+            }
         }
 
         cookieManager.setAcceptThirdPartyCookies(this, true)

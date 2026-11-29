@@ -64,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -104,6 +105,13 @@ fun WaStoryHdApp(
     val coroutineScope = rememberCoroutineScope()
     var pendingSafMimeType by remember { mutableStateOf("image/jpeg") }
     var retainedWaWebView by remember { mutableStateOf<WebView?>(null) }
+    var hasOpenedWaWeb by remember { mutableStateOf(false) }
+
+    LaunchedEffect(currentRoute) {
+        if (currentRoute == ROUTE_WA_WEB) {
+            hasOpenedWaWeb = true
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -209,35 +217,60 @@ fun WaStoryHdApp(
                     )
                 }
 
-                NavHost(
-                    navController = navController,
-                    startDestination = ROUTE_OPTIMIZER,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    composable(ROUTE_OPTIMIZER) {
-                        OptimizerScreen(
-                            uiState = uiState,
-                            viewModel = viewModel,
-                            onNavigateToWaWeb = { navigateTo(ROUTE_WA_WEB) }
-                        )
-                    }
-                    composable(ROUTE_WA_WEB) {
+                val isWaWebActive = currentRoute == ROUTE_WA_WEB
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    if (hasOpenedWaWeb || isWaWebActive) {
                         WaWebScreen(
-                            existingWebView = retainedWaWebView,
-                            onWebViewCreated = { retainedWaWebView = it },
+                            isActive = isWaWebActive,
                             latestReadyMedia = uiState.latestReadyMedia,
                             onShowMessage = { msg ->
                                 coroutineScope.launch {
                                     snackbarHostState.currentSnackbarData?.dismiss()
                                     snackbarHostState.showSnackbar(msg)
                                 }
-                            }
+                            },
+                            onRegisterWebView = { retainedWaWebView = it },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .zIndex(if (isWaWebActive) 1f else 0f)
                         )
                     }
-                    composable(ROUTE_TIPS) {
-                        TipsScreen(
-                            onBackToOptimizer = { navigateTo(ROUTE_OPTIMIZER) }
-                        )
+
+                    NavHost(
+                        navController = navController,
+                        startDestination = ROUTE_OPTIMIZER,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .zIndex(if (isWaWebActive) 0f else 1f)
+                    ) {
+                        composable(ROUTE_OPTIMIZER) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(WaBg)
+                            ) {
+                                OptimizerScreen(
+                                    uiState = uiState,
+                                    viewModel = viewModel,
+                                    onNavigateToWaWeb = { navigateTo(ROUTE_WA_WEB) }
+                                )
+                            }
+                        }
+                        composable(ROUTE_WA_WEB) {
+                            // Rendered persistently above via WaWebScreen to preserve WebView GPU surface
+                            Box(modifier = Modifier.fillMaxSize())
+                        }
+                        composable(ROUTE_TIPS) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(WaBg)
+                            ) {
+                                TipsScreen(
+                                    onBackToOptimizer = { navigateTo(ROUTE_OPTIMIZER) }
+                                )
+                            }
+                        }
                     }
                 }
             }

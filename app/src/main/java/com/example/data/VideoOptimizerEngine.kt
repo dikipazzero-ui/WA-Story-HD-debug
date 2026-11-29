@@ -161,10 +161,13 @@ object VideoOptimizerEngine {
         val is60Fps = config.fpsMode == VideoFpsMode.SMOOTH_60
         val shortSide = min(meta.width, meta.height)
         val targetShortSide = config.qualityPreset.shortSidePx
-        val targetBitrate = if (is60Fps) {
-            config.qualityPreset.bitrateBps60
-        } else {
-            config.qualityPreset.bitrateBps30
+        val sourceBitrateBps = (meta.bitrateMbps * 1_000_000.0).toInt()
+        val targetBitrate = when (config.qualityPreset) {
+            com.example.model.VideoQualityPreset.ORIGINAL -> {
+                val base = if (is60Fps) config.qualityPreset.bitrateBps60 else config.qualityPreset.bitrateBps30
+                kotlin.math.max(base, sourceBitrateBps.coerceAtMost(12_000_000))
+            }
+            else -> if (is60Fps) config.qualityPreset.bitrateBps60 else config.qualityPreset.bitrateBps30
         }
 
         val videoEffects = buildList<Effect> {
@@ -235,12 +238,16 @@ object VideoOptimizerEngine {
                 .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
                 .build()
 
+            val trimOnly = videoEffects.isEmpty() &&
+                config.qualityPreset == com.example.model.VideoQualityPreset.ORIGINAL
+
             onSegmentProgress(partNumber, totalParts, 0)
 
             exportSingleSegment(
                 context = context,
                 composition = composition,
                 encoderFactory = encoderFactory,
+                enableTrimOptimization = trimOnly,
                 outputPath = outputFile.absolutePath,
                 onProgress = { pct -> onSegmentProgress(partNumber, totalParts, pct) }
             )
@@ -263,6 +270,7 @@ object VideoOptimizerEngine {
         context: Context,
         composition: Composition,
         encoderFactory: DefaultEncoderFactory,
+        enableTrimOptimization: Boolean,
         outputPath: String,
         onProgress: (Int) -> Unit
     ) = suspendCancellableCoroutine { cont ->
@@ -285,6 +293,7 @@ object VideoOptimizerEngine {
             .setVideoMimeType(MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
             .setEncoderFactory(encoderFactory)
+            .experimentalSetTrimOptimizationEnabled(enableTrimOptimization)
             .addListener(listener)
             .build()
 

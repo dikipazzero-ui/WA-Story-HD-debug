@@ -4,7 +4,9 @@
     <string name="app_subtitle">Anti-pecah &amp; anti-buram untuk Status WhatsApp</string>
 
     <string name="nav_optimizer">Optimizer</string>
+    <string name="nav_wa_web">WA Web</string>
     <string name="nav_tips">Trik WA HD</string>
+    <string name="upload_via_wa_web">Upload via WA Web (Tanpa Kompresi)</string>
 
     <string name="dropzone_title">Pilih Foto atau Video HD</string>
     <string name="dropzone_desc">Mendukung JPG, PNG, WEBP untuk Foto HD serta MP4, MOV, WEBM untuk Video Story &amp; Auto-Splitter.</string>

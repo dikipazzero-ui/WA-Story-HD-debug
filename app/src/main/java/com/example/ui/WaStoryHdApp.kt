@@ -21,10 +21,13 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import android.webkit.WebView
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.HorizontalDivider
@@ -43,10 +46,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +74,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.R
 import com.example.ui.screens.OptimizerScreen
 import com.example.ui.screens.TipsScreen
+import com.example.ui.screens.WaWebScreen
 import com.example.ui.theme.WaBg
 import com.example.ui.theme.WaBorder
 import com.example.ui.theme.WaCard
@@ -79,8 +85,10 @@ import com.example.ui.theme.WaPanel
 import com.example.ui.theme.WaRed
 import com.example.ui.theme.WaRedContainer
 import com.example.ui.theme.WaText
+import kotlinx.coroutines.launch
 
 const val ROUTE_OPTIMIZER = "optimizer"
+const val ROUTE_WA_WEB = "wa_web"
 const val ROUTE_TIPS = "tips"
 
 @Composable
@@ -93,7 +101,16 @@ fun WaStoryHdApp(
     val currentRoute = backStackEntry?.destination?.route ?: ROUTE_OPTIMIZER
 
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
     var pendingSafMimeType by remember { mutableStateOf("image/jpeg") }
+    var retainedWaWebView by remember { mutableStateOf<WebView?>(null) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            retainedWaWebView?.destroy()
+            retainedWaWebView = null
+        }
+    }
 
     val safLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument(pendingSafMimeType)
@@ -200,7 +217,21 @@ fun WaStoryHdApp(
                     composable(ROUTE_OPTIMIZER) {
                         OptimizerScreen(
                             uiState = uiState,
-                            viewModel = viewModel
+                            viewModel = viewModel,
+                            onNavigateToWaWeb = { navigateTo(ROUTE_WA_WEB) }
+                        )
+                    }
+                    composable(ROUTE_WA_WEB) {
+                        WaWebScreen(
+                            existingWebView = retainedWaWebView,
+                            onWebViewCreated = { retainedWaWebView = it },
+                            latestReadyMedia = uiState.latestReadyMedia,
+                            onShowMessage = { msg ->
+                                coroutineScope.launch {
+                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                    snackbarHostState.showSnackbar(msg)
+                                }
+                            }
                         )
                     }
                     composable(ROUTE_TIPS) {
@@ -322,6 +353,32 @@ private fun WaBottomNavBar(
                 modifier = Modifier.testTag("nav_optimizer_tab")
             )
 
+            val waWebSelected = currentRoute == ROUTE_WA_WEB
+            NavigationBarItem(
+                selected = waWebSelected,
+                onClick = { onSelectRoute(ROUTE_WA_WEB) },
+                icon = {
+                    Icon(
+                        imageVector = if (waWebSelected) Icons.Filled.Language else Icons.Outlined.Language,
+                        contentDescription = stringResource(R.string.nav_wa_web)
+                    )
+                },
+                label = {
+                    Text(
+                        text = stringResource(R.string.nav_wa_web),
+                        fontWeight = if (waWebSelected) FontWeight.Bold else FontWeight.Medium
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = WaBg,
+                    selectedTextColor = WaGreen,
+                    indicatorColor = WaGreen,
+                    unselectedIconColor = WaMuted,
+                    unselectedTextColor = WaMuted
+                ),
+                modifier = Modifier.testTag("nav_wa_web_tab")
+            )
+
             val tipsSelected = currentRoute == ROUTE_TIPS
             NavigationBarItem(
                 selected = tipsSelected,
@@ -381,6 +438,27 @@ private fun WaSideNavRail(
                 unselectedTextColor = WaMuted
             ),
             modifier = Modifier.testTag("rail_optimizer_tab")
+        )
+
+        val waWebSelected = currentRoute == ROUTE_WA_WEB
+        NavigationRailItem(
+            selected = waWebSelected,
+            onClick = { onSelectRoute(ROUTE_WA_WEB) },
+            icon = {
+                Icon(
+                    imageVector = if (waWebSelected) Icons.Filled.Language else Icons.Outlined.Language,
+                    contentDescription = stringResource(R.string.nav_wa_web)
+                )
+            },
+            label = { Text(stringResource(R.string.nav_wa_web)) },
+            colors = NavigationRailItemDefaults.colors(
+                selectedIconColor = WaBg,
+                selectedTextColor = WaGreen,
+                indicatorColor = WaGreen,
+                unselectedIconColor = WaMuted,
+                unselectedTextColor = WaMuted
+            ),
+            modifier = Modifier.testTag("rail_wa_web_tab")
         )
 
         val tipsSelected = currentRoute == ROUTE_TIPS

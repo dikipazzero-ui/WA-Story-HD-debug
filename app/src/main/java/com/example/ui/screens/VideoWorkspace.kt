@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Videocam
@@ -90,6 +91,7 @@ fun VideoWorkspace(
     onSavePartClick: (VideoPartResult) -> Unit,
     onSaveAllPartsClick: () -> Unit,
     onSharePartClick: (VideoPartResult) -> Unit,
+    onUploadPartToWaWeb: (VideoPartResult) -> Unit,
     onResetWorkspace: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -125,6 +127,7 @@ fun VideoWorkspace(
                     onSavePartClick = onSavePartClick,
                     onSaveAllPartsClick = onSaveAllPartsClick,
                     onSharePartClick = onSharePartClick,
+                    onUploadPartToWaWeb = onUploadPartToWaWeb,
                     modifier = Modifier.weight(0.9f)
                 )
             }
@@ -149,7 +152,8 @@ fun VideoWorkspace(
                     onCancelClick = onCancelClick,
                     onSavePartClick = onSavePartClick,
                     onSaveAllPartsClick = onSaveAllPartsClick,
-                    onSharePartClick = onSharePartClick
+                    onSharePartClick = onSharePartClick,
+                    onUploadPartToWaWeb = onUploadPartToWaWeb
                 )
             }
         }
@@ -390,6 +394,7 @@ private fun VideoControlsPane(
     onSavePartClick: (VideoPartResult) -> Unit,
     onSaveAllPartsClick: () -> Unit,
     onSharePartClick: (VideoPartResult) -> Unit,
+    onUploadPartToWaWeb: (VideoPartResult) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val is60Fps = state.config.fpsMode == VideoFpsMode.SMOOTH_60
@@ -484,7 +489,16 @@ private fun VideoControlsPane(
                     VideoQualityPreset.entries.forEach { preset ->
                         val selected = state.config.qualityPreset == preset
                         val mbps = if (is60Fps) preset.bitrateBps60 / 1_000_000.0 else preset.bitrateBps30 / 1_000_000.0
-                        val headerText = String.format(Locale.US, "%s (%.1f Mbps)", preset.title, mbps)
+                        val headerText = if (preset == VideoQualityPreset.ORIGINAL) {
+                            preset.title
+                        } else {
+                            String.format(Locale.US, "%s", preset.title)
+                        }
+                        val subText = if (preset == VideoQualityPreset.ORIGINAL) {
+                            preset.subtitle
+                        } else {
+                            String.format(Locale.US, "%.1f Mbps • %s", mbps, preset.subtitle)
+                        }
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
@@ -496,22 +510,34 @@ private fun VideoControlsPane(
                             color = if (selected) WaGreen.copy(alpha = 0.15f) else WaPanel.copy(alpha = 0.55f),
                             border = BorderStroke(1.dp, if (selected) WaGreen else WaBorder)
                         ) {
-                            Column(modifier = Modifier.padding(11.dp)) {
+                            Column(modifier = Modifier.padding(10.dp)) {
                                 Text(
                                     text = headerText,
                                     color = if (selected) WaGreen else WaText,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 12.sp
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = preset.subtitle,
+                                    text = subText,
                                     color = if (selected) WaGreen.copy(alpha = 0.85f) else WaMuted,
-                                    fontSize = 10.sp
+                                    fontSize = 10.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
                     }
+                }
+                if (state.config.qualityPreset == VideoQualityPreset.ORIGINAL) {
+                    Text(
+                        text = "Mode Original mempertahankan resolusi asli (cocok untuk upload via tab WA Web tanpa kompresi).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = WaGreen.copy(alpha = 0.9f),
+                        fontSize = 11.sp
+                    )
                 }
             }
 
@@ -746,7 +772,8 @@ private fun VideoControlsPane(
                         VideoPartResultRow(
                             part = part,
                             onSaveClick = { onSavePartClick(part) },
-                            onShareClick = { onSharePartClick(part) }
+                            onShareClick = { onSharePartClick(part) },
+                            onUploadWaWebClick = { onUploadPartToWaWeb(part) }
                         )
                     }
 
@@ -756,7 +783,7 @@ private fun VideoControlsPane(
                         border = BorderStroke(1.dp, WaBorder)
                     ) {
                         Text(
-                            text = "Tips Story HD: Tekan ikon Bagikan -> kirim ke Chat Anda sendiri dengan tombol HD aktif -> Teruskan ke Status Saya agar video tetap tajam.",
+                            text = "Tips Story HD: Tekan WA Web untuk upload langsung ukuran asli tanpa kompresi, atau tekan Bagikan -> kirim ke Chat Anda dengan tombol HD aktif -> Teruskan ke Status Saya.",
                             style = MaterialTheme.typography.bodySmall,
                             color = WaMuted,
                             modifier = Modifier.padding(10.dp)
@@ -772,24 +799,21 @@ private fun VideoControlsPane(
 private fun VideoPartResultRow(
     part: VideoPartResult,
     onSaveClick: () -> Unit,
-    onShareClick: () -> Unit
+    onShareClick: () -> Unit,
+    onUploadWaWebClick: () -> Unit
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = WaPanel,
         border = BorderStroke(1.dp, WaBorder)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Row(
@@ -829,13 +853,14 @@ private fun VideoPartResultRow(
             }
 
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 IconButton(
                     onClick = onShareClick,
                     modifier = Modifier
-                        .size(40.dp)
+                        .minimumInteractiveComponentSize()
                         .testTag("share_part_${part.partNumber}")
                 ) {
                     Icon(
@@ -843,6 +868,34 @@ private fun VideoPartResultRow(
                         contentDescription = "Bagikan Part ${part.partNumber}",
                         tint = WaGreen,
                         modifier = Modifier.size(18.dp)
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onUploadWaWebClick,
+                    border = BorderStroke(1.dp, WaBorder),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = WaBg,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("wa_web_part_${part.partNumber}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Language,
+                        contentDescription = null,
+                        tint = WaGreen,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = "WA Web",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        maxLines = 1
                     )
                 }
 
@@ -855,7 +908,9 @@ private fun VideoPartResultRow(
                     border = if (part.savedToGallery) BorderStroke(1.dp, WaGreen) else null,
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    modifier = Modifier.testTag("save_part_${part.partNumber}")
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("save_part_${part.partNumber}")
                 ) {
                     Icon(
                         imageVector = if (part.savedToGallery) Icons.Default.CheckCircle else Icons.Default.Download,
@@ -866,7 +921,8 @@ private fun VideoPartResultRow(
                     Text(
                         text = if (part.savedToGallery) "Tersimpan" else "Simpan",
                         fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
+                        fontSize = 12.sp,
+                        maxLines = 1
                     )
                 }
             }

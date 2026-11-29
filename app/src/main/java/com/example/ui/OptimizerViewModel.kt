@@ -37,10 +37,17 @@ sealed interface UiEvent {
     data class LaunchSafSave(val file: File, val mimeType: String, val suggestedName: String) : UiEvent
 }
 
+data class ReadyUploadMedia(
+    val file: File,
+    val fileName: String,
+    val mimeType: String
+)
+
 data class MainUiState(
     val mediaMode: MediaMode = MediaMode.NONE,
     val photo: PhotoSessionState = PhotoSessionState(),
-    val video: VideoSessionState = VideoSessionState()
+    val video: VideoSessionState = VideoSessionState(),
+    val latestReadyMedia: ReadyUploadMedia? = null
 )
 
 class OptimizerViewModel(application: Application) : AndroidViewModel(application) {
@@ -192,6 +199,7 @@ class OptimizerViewModel(application: Application) : AndroidViewModel(applicatio
                 targetHeight = result.outputHeight,
                 aspectTarget = current.config.aspectTarget
             )
+            val readyName = "${cleanBase}_WA_HD.jpg"
             _uiState.update { state ->
                 state.copy(
                     photo = state.photo.copy(
@@ -206,6 +214,11 @@ class OptimizerViewModel(application: Application) : AndroidViewModel(applicatio
                         ),
                         isSafeSize = result.isSafeSize,
                         isProcessing = false
+                    ),
+                    latestReadyMedia = ReadyUploadMedia(
+                        file = result.outputFile,
+                        fileName = readyName,
+                        mimeType = "image/jpeg"
                     )
                 )
             }
@@ -246,6 +259,24 @@ class OptimizerViewModel(application: Application) : AndroidViewModel(applicatio
         }.onFailure {
             emitToast("Tidak dapat membuka menu bagikan.", isError = true)
         }
+    }
+
+    fun preparePhotoForWaWeb(): Boolean {
+        val photo = _uiState.value.photo
+        val file = photo.outputFile ?: return false
+        val baseName = photo.fileName.substringBeforeLast('.').ifBlank { "foto" }
+        val cleanBase = baseName.replace(Regex("[^A-Za-z0-9_\\-]"), "_")
+        _uiState.update {
+            it.copy(
+                latestReadyMedia = ReadyUploadMedia(
+                    file = file,
+                    fileName = "${cleanBase}_WA_HD.jpg",
+                    mimeType = "image/jpeg"
+                )
+            )
+        }
+        emitToast("Foto siap diunggah! Pilih ikon + di Status WA Web.")
+        return true
     }
 
     // =====================================
@@ -345,6 +376,11 @@ class OptimizerViewModel(application: Application) : AndroidViewModel(applicatio
                             state.copy(
                                 video = state.video.copy(
                                     parts = state.video.parts + partResult
+                                ),
+                                latestReadyMedia = ReadyUploadMedia(
+                                    file = partResult.file,
+                                    fileName = partResult.fileName,
+                                    mimeType = "video/mp4"
                                 )
                             )
                         }
@@ -441,6 +477,19 @@ class OptimizerViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun prepareVideoPartForWaWeb(part: VideoPartResult) {
+        _uiState.update {
+            it.copy(
+                latestReadyMedia = ReadyUploadMedia(
+                    file = part.file,
+                    fileName = part.fileName,
+                    mimeType = "video/mp4"
+                )
+            )
+        }
+        emitToast("${part.fileName} siap diunggah lewat WA Web!")
+    }
+
     fun completeSafSave(destUri: Uri?) {
         val file = pendingSafFile ?: return
         pendingSafFile = null
@@ -456,7 +505,8 @@ class OptimizerViewModel(application: Application) : AndroidViewModel(applicatio
     fun resetWorkspace() {
         photoJob?.cancel()
         cancelVideoProcessing(silent = true)
-        _uiState.value = MainUiState()
+        val preservedReady = _uiState.value.latestReadyMedia?.takeIf { it.file.exists() }
+        _uiState.value = MainUiState(latestReadyMedia = preservedReady)
     }
 
     private fun emitToast(message: String, isError: Boolean = false) {

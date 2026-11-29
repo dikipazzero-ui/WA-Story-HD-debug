@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Button
@@ -98,6 +99,7 @@ fun PhotoWorkspace(
     onSmartCapChange: (Boolean) -> Unit,
     onSaveClick: () -> Unit,
     onShareClick: () -> Unit,
+    onUploadToWaWeb: () -> Unit,
     onResetWorkspace: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -137,6 +139,7 @@ fun PhotoWorkspace(
                     onSmartCapChange = onSmartCapChange,
                     onSaveClick = onSaveClick,
                     onShareClick = onShareClick,
+                    onUploadToWaWeb = onUploadToWaWeb,
                     modifier = Modifier.weight(0.85f)
                 )
             }
@@ -163,7 +166,8 @@ fun PhotoWorkspace(
                     onQualityChange = onQualityChange,
                     onSmartCapChange = onSmartCapChange,
                     onSaveClick = onSaveClick,
-                    onShareClick = onShareClick
+                    onShareClick = onShareClick,
+                    onUploadToWaWeb = onUploadToWaWeb
                 )
             }
         }
@@ -442,6 +446,7 @@ private fun PhotoControlsPane(
     onSmartCapChange: (Boolean) -> Unit,
     onSaveClick: () -> Unit,
     onShareClick: () -> Unit,
+    onUploadToWaWeb: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -725,13 +730,41 @@ private fun PhotoControlsPane(
                     )
                 }
 
+                OutlinedButton(
+                    onClick = onUploadToWaWeb,
+                    enabled = state.outputFile != null && !state.isProcessing,
+                    border = BorderStroke(1.dp, WaBorder),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = WaPanel,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("upload_photo_wa_web_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Language,
+                        contentDescription = null,
+                        tint = WaGreen,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.upload_via_wa_web),
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    )
+                }
+
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = WaPanel.copy(alpha = 0.65f),
                     border = BorderStroke(1.dp, WaBorder)
                 ) {
                     Text(
-                        text = "Trik Anti-Buram WA: Tekan Bagikan ke WA -> kirim ke Chat Anda sendiri dengan tombol HD aktif -> Teruskan ke Status Saya.",
+                        text = "Trik Anti-Buram WA: Gunakan tab WA Web untuk upload ukuran asli tanpa kompresi, atau Bagikan ke Chat Anda dengan tombol HD aktif lalu Teruskan ke Status Saya.",
                         style = MaterialTheme.typography.bodySmall,
                         color = WaMuted,
                         modifier = Modifier.padding(10.dp)

@@ -74,6 +74,7 @@ import com.example.ui.theme.WaText
 fun OptimizerScreen(
     uiState: MainUiState,
     viewModel: OptimizerViewModel,
+    onNavigateToWaWeb: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val mediaPickerLauncher = rememberLauncherForActivityResult(
@@ -130,6 +131,11 @@ fun OptimizerScreen(
                     onSmartCapChange = viewModel::setPhotoSmartCap,
                     onSaveClick = viewModel::saveOptimizedPhoto,
                     onShareClick = viewModel::shareOptimizedPhoto,
+                    onUploadToWaWeb = {
+                        if (viewModel.preparePhotoForWaWeb()) {
+                            onNavigateToWaWeb()
+                        }
+                    },
                     onResetWorkspace = viewModel::resetWorkspace
                 )
             }
@@ -147,6 +153,10 @@ fun OptimizerScreen(
                     onSavePartClick = viewModel::saveVideoPart,
                     onSaveAllPartsClick = viewModel::saveAllVideoParts,
                     onSharePartClick = viewModel::shareVideoPart,
+                    onUploadPartToWaWeb = { part ->
+                        viewModel.prepareVideoPartForWaWeb(part)
+                        onNavigateToWaWeb()
+                    },
                     onResetWorkspace = viewModel::resetWorkspace
                 )
             }

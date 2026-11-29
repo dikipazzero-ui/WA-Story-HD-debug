@@ -75,8 +75,9 @@ enum class VideoQualityPreset(
     val title: String,
     val subtitle: String
 ) {
-    HD_720P(720, 2_500_000, 3_800_000, "720p WA HD", "Anti-kompresi WA"),
-    FHD_1080P(1080, 3_600_000, 5_200_000, "1080p Ultra", "Untuk Chat HD")
+    HD_720P(720, 2_500_000, 3_800_000, "720p WA HD", "Anti-kompresi"),
+    FHD_1080P(1080, 3_600_000, 5_200_000, "1080p Ultra", "Tajam maksimal"),
+    ORIGINAL(0, 6_000_000, 8_000_000, "Original", "Resolusi asli")
 }
 
 enum class VideoFpsMode(
